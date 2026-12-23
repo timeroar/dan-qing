@@ -6,7 +6,7 @@ DanQing links unmodified MPL-2.0 crates listed in [THIRD_PARTY.md](THIRD_PARTY.m
 
 - Rust toolchain `1.100.1` (via `rustup`)
 - Platform build prerequisites documented in [README.md](README.md#build-from-source)
-- DanQing source checkout matching the release tag from [GitHub Releases](https://github.com/timeroar/danqing/releases)
+- DanQing source checkout matching the release tag from [GitHub Releases](https://github.com/timeroar/dan-qing/releases)
 
 ## 2. Extract and Verify the MPL-2.0 Source Archive
 

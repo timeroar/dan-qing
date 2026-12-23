@@ -44,6 +44,7 @@ def load_metadata() -> dict:
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     return json.loads(proc.stdout)
 

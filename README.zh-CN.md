@@ -17,7 +17,7 @@
 
 ## 下载与便携包
 
-版本化便携包发布在 [GitHub Releases](https://github.com/timeroar/danqing/releases) 页面（首个版本：`v0.1.0`）。
+版本化便携包发布在 [GitHub Releases](https://github.com/timeroar/dan-qing/releases) 页面（首个版本：`v0.1.0`）。
 
 | 平台 | 架构 | 便携包文件名 | 可执行文件 |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@
 ### 签名状态与校验值核对
 
 - **签名状态**：当前所有便携包均**未进行代码签名或公证**。在 Windows SmartScreen 或 macOS Gatekeeper 提示时，请先核对校验值后再决定是否放行。
-- **校验值核对**：每次发布都会在 [Releases 页面](https://github.com/timeroar/danqing/releases) 附上 `SHA256SUMS.txt`，请在运行前核对下载文件的 SHA-256：
+- **校验值核对**：每次发布都会在 [Releases 页面](https://github.com/timeroar/dan-qing/releases) 附上 `SHA256SUMS.txt`，请在运行前核对下载文件的 SHA-256：
 
 ```bash
 # Linux / macOS

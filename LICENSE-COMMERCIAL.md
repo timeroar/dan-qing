@@ -1,7 +1,7 @@
 # Commercial License — DanQing (丹青)
 
 Copyright (c) 2026 timeroar  
-Repository: https://github.com/timeroar/danqing
+Repository: https://github.com/timeroar/dan-qing
 
 DanQing is available under a **dual-licensing model**:
 
@@ -23,7 +23,7 @@ you must obtain a **Commercial License** from the copyright holder (**timeroar**
 ## 3. How to Inquire
 
 Please open a commercial licensing inquiry via the GitHub repository:
-- https://github.com/timeroar/danqing/issues
+- https://github.com/timeroar/dan-qing/issues
 
 *(Please do not include confidential credentials, private customer data, or sensitive business secrets in public issues.)*
 

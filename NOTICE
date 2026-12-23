@@ -1,6 +1,6 @@
 DanQing (丹青)
 Copyright (c) 2026 timeroar
-https://github.com/timeroar/danqing
+https://github.com/timeroar/dan-qing
 
 DanQing's original code and original artwork are dual-licensed under the
 GNU Affero General Public License v3.0 (AGPL-3.0-only, see LICENSE) and a
@@ -30,4 +30,4 @@ materials with redistributed copies.
 
 For full dependency and asset details, see THIRD_PARTY.md and REBUILD.md.
 Versioned source and portable release packages are available at:
-https://github.com/timeroar/danqing/releases
+https://github.com/timeroar/dan-qing/releases

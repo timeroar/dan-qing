@@ -17,7 +17,7 @@ DanQing is a local desktop image workspace built with Rust 2024 and GPUI Kit 1.0
 
 ## Downloads (Portable Packages)
 
-Versioned portable builds are published on the [GitHub Releases](https://github.com/timeroar/danqing/releases) page (initial release: `v0.1.0`).
+Versioned portable builds are published on the [GitHub Releases](https://github.com/timeroar/dan-qing/releases) page (initial release: `v0.1.0`).
 
 | Platform | Architecture | Package | Executable |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Versioned portable builds are published on the [GitHub Releases](https://github.
 ### Code Signing & Checksum Verification
 
 - **Signing status**: Portable builds are currently **unsigned** (not code-signed or notarized). On Windows SmartScreen or macOS Gatekeeper, you may need to explicitly allow running an unsigned binary after verifying its checksum.
-- **Verify checksums**: Every release includes a `SHA256SUMS.txt` file on the [Releases page](https://github.com/timeroar/danqing/releases). Always verify the downloaded archive before running:
+- **Verify checksums**: Every release includes a `SHA256SUMS.txt` file on the [Releases page](https://github.com/timeroar/dan-qing/releases). Always verify the downloaded archive before running:
 
 ```bash
 # Linux / macOS
