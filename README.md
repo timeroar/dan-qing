@@ -27,33 +27,37 @@
   <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#security--usage-notes">Security</a> · <a href="#build-from-source">Build</a> · <a href="#license">License</a> · <a href="#docs">Docs</a>
 </p>
 
+<p align="center">
+  <a href="docs/readme/screenshot-main-en.png"><img src="docs/readme/screenshot-main-en.png" width="900" alt="DanQing main window: sessions and layers on the left, the canvas in the middle, and AI Image Chat on the right"></a>
+</p>
+
 DanQing (丹青) is a native desktop image workspace built with Rust and GPUI Kit. It brings image sessions, an AI generation and editing chat, non-destructive canvas tools, local collage composition, and multi-provider model management into one application. There is no DanQing backend: the app talks directly to the AI image providers you configure with your own API key.
 
 ## Features
 
-The cards below are illustrations of each workflow.
+Below are actual screenshots of the DanQing interface.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/chat-en.svg" width="400" alt="AI Image Chat: a text prompt generates an image, then the current canvas is edited with a follow-up prompt">
+      <a href="docs/readme/screenshot-chat-en.png"><img src="docs/readme/screenshot-chat-en.png" width="400" alt="AI Image Chat: an image generated from text, then edited from the current canvas with the follow-up prompt “Warm evening light”"></a>
       <h3>One chat for generation and editing</h3>
       <p>Describe an image in an empty chat to generate it from text. Attach reference images or use the current canvas, and the same chat edits the image instead. Set resolution, aspect ratio, quality, and count, run requests in up to 5 sessions at once, and cancel at any time.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/tools-en.svg" width="400" alt="The toolbar's 13 AI image tools, from Enhance to Line Art">
+      <a href="docs/readme/screenshot-tools-en.png"><img src="docs/readme/screenshot-tools-en.png" width="400" alt="The toolbar's 13 AI image tools, with a Line Art result in the chat on the right"></a>
       <h3>13 AI image tools</h3>
       <p>Enhance, Erase, Remove Watermark, Cutout, Outpaint, Collage, Local Replace, Text Replace, Repair, Change Style (17 presets), AI Redraw, Similar, and Line Art. Hover over a tool or focus it with Tab to preview its effect.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/canvas-en.svg" width="400" alt="Sessions and layers beside a canvas with resize handles">
+      <a href="docs/readme/screenshot-main-en.png"><img src="docs/readme/screenshot-main-en.png" width="400" alt="Sessions and layers beside a canvas with resize handles"></a>
       <h3>Canvas, layers, and sessions</h3>
       <p>Keep separate image sessions, each layer with its own undo and redo history. Zoom with the scroll wheel, drag to pan, resize from the corners, preview at full size with rotation, and export to PNG, JPEG, or WebP.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/providers-en.svg" width="400" alt="Provider settings with OpenAI, Grok (xAI), and OpenAI-compatible types and a Fetch models button">
+      <a href="docs/readme/screenshot-providers-en.png"><img src="docs/readme/screenshot-providers-en.png" width="400" alt="Provider settings with two providers, an OpenAI-compatible endpoint, a masked API key, the Fetch models button, and selected models"></a>
       <h3>Bring your own key</h3>
       <p>Use OpenAI, Grok (xAI), or any OpenAI-compatible endpoint. Add several providers and models, fetch the model list in one click, and switch models from the top bar.</p>
     </td>

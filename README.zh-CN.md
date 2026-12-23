@@ -27,33 +27,37 @@
   <a href="#功能">功能</a> · <a href="#下载">下载</a> · <a href="#使用注意事项与安全">安全</a> · <a href="#从源码构建">构建</a> · <a href="#许可证">许可</a> · <a href="#项目文档">文档</a>
 </p>
 
+<p align="center">
+  <a href="docs/readme/screenshot-main-zh.png"><img src="docs/readme/screenshot-main-zh.png" width="900" alt="丹青主界面：左侧图片会话与图层，中间画布，右侧 AI 修图 Chat"></a>
+</p>
+
 丹青（DanQing）是一个原生桌面图片工作区，使用 Rust 和 GPUI Kit 构建。它把图片会话、AI 生图与修图对话、非破坏性画布工具、本地拼图和多供应商模型管理整合在一个应用中。丹青没有自建后端：程序使用你自己的 API Key，直接连接你配置的 AI 图像供应商。
 
 ## 功能
 
-下方卡片为各工作流的示意图。
+下方为丹青的实际界面截图。
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/chat-zh.svg" width="400" alt="AI 修图 Chat：输入文字描述生成图片，再以当前画布为参考继续修改">
+      <a href="docs/readme/screenshot-chat-zh.png"><img src="docs/readme/screenshot-chat-zh.png" width="400" alt="AI 修图 Chat：先文生图，再以当前画布为参考按「Warm evening light」继续修改"></a>
       <h3>生图与修图，同一个对话</h3>
       <p>空白对话中输入描述即可文生图；附上参考图或使用当前画布时，同一个对话自动转为图生图。可设置分辨率、比例、质量和数量，最多 5 个会话同时请求，并可随时取消。</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/tools-zh.svg" width="400" alt="工具栏上的 13 项 AI 图像处理工具，从变清晰到提线稿">
+      <a href="docs/readme/screenshot-tools-zh.png"><img src="docs/readme/screenshot-tools-zh.png" width="400" alt="顶部工具栏的 13 项 AI 图像处理工具，右侧对话中是提线稿的结果"></a>
       <h3>13 项 AI 图像处理工具</h3>
       <p>变清晰、消除、去水印、抠图、扩图、拼图、局部替换、文字替换、图片修复、换风格（17 种预设）、AI 重绘、相似图和提线稿。悬停或按 Tab 聚焦工具即可预览效果。</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/canvas-zh.svg" width="400" alt="图片会话与图层列表，旁边是带缩放手柄的画布">
+      <a href="docs/readme/screenshot-main-zh.png"><img src="docs/readme/screenshot-main-zh.png" width="400" alt="图片会话与图层列表，旁边是带缩放手柄的画布"></a>
       <h3>画布、图层与会话</h3>
       <p>多组图片会话独立管理，每个图层都有自己的撤销/重做历史。滚轮缩放、拖拽平移、四角等比缩放，大图预览支持旋转，可导出 PNG、JPEG 或 WebP。</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/providers-zh.svg" width="400" alt="供应商设置：OpenAI、Grok (xAI) 与 OpenAI 兼容接口，以及获取模型列表按钮">
+      <a href="docs/readme/screenshot-providers-zh.png"><img src="docs/readme/screenshot-providers-zh.png" width="400" alt="供应商设置：两个供应商、OpenAI 兼容接口、已掩码的 API Key、获取模型列表按钮和已选模型"></a>
       <h3>自带 API Key</h3>
       <p>支持 OpenAI、Grok (xAI) 和 OpenAI 兼容接口。可添加多个供应商和自定义模型，一键获取模型列表，并在顶栏快速切换模型。</p>
     </td>
