@@ -1,0 +1,170 @@
+name: Portable Release Draft
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package as a draft (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.100.1"
+
+jobs:
+  build:
+    name: Build portable (${{ matrix.platform }})
+    if: "!github.event.deleted"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: danqing.exe
+            archive: zip
+          - platform: windows-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            bin: danqing.exe
+            archive: zip
+          - platform: macos-arm64
+            os: macos-15
+            target: aarch64-apple-darwin
+            bin: danqing
+            archive: tar.gz
+          - platform: macos-x64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            bin: danqing
+            archive: tar.gz
+          - platform: linux-x64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bin: danqing
+            archive: tar.gz
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bin: danqing
+            archive: tar.gz
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve release version
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux desktop build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libfreetype6-dev libfontconfig1-dev \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev
+
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install ${{ env.RUST_TOOLCHAIN }} --profile minimal
+          rustup target add --toolchain ${{ env.RUST_TOOLCHAIN }} ${{ matrix.target }}
+
+      - name: Verify dependency inventory and notices
+        shell: bash
+        run: python3 scripts/check_notices.py --check
+
+      - name: Build release binary
+        shell: bash
+        run: cargo +${{ env.RUST_TOOLCHAIN }} build --release --locked --bin danqing --target ${{ matrix.target }}
+
+      - name: Stage portable bundle with license materials
+        shell: bash
+        run: |
+          BUNDLE="DanQing-${{ steps.meta.outputs.version }}-${{ matrix.platform }}-portable"
+          STAGE="dist/${BUNDLE}"
+          mkdir -p "${STAGE}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "${STAGE}/"
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            mkdir -p "${STAGE}/share/applications" "${STAGE}/share/icons/hicolor/scalable/apps"
+            cp "assets/logo/danqing.desktop" "${STAGE}/share/applications/danqing.desktop"
+            cp "assets/logo/danqing-final.svg" "${STAGE}/share/icons/hicolor/scalable/apps/danqing-final.svg"
+          fi
+          python3 scripts/check_notices.py --stage "${STAGE}"
+
+      - name: Pack zip archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $bundle = "DanQing-${{ steps.meta.outputs.version }}-${{ matrix.platform }}-portable"
+          Compress-Archive -Path "dist/$bundle" -DestinationPath "dist/$bundle.zip" -Force
+
+      - name: Pack tar.gz archive (macOS / Linux)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          BUNDLE="DanQing-${{ steps.meta.outputs.version }}-${{ matrix.platform }}-portable"
+          tar -C dist -czf "dist/${BUNDLE}.tar.gz" "${BUNDLE}"
+
+      - name: Upload portable archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-${{ matrix.platform }}
+          path: |
+            dist/DanQing-*.zip
+            dist/DanQing-*.tar.gz
+          if-no-files-found: error
+
+  publish-draft:
+    name: Create Draft Release with SHA256SUMS
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all portable archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate and verify SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd dist
+          ls -la
+          sha256sum DanQing-* | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Create GitHub Draft Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          cd dist
+          gh release create "${TAG}" \
+            --repo "${{ github.repository }}" \
+            --draft \
+            --generate-notes \
+            --title "DanQing ${VERSION}" \
+            DanQing-* SHA256SUMS.txt
