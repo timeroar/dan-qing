@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DanQing
+Name[zh]=丹青
+Exec=danqing
+Icon=danqing-final
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;

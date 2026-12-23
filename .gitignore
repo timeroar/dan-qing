@@ -1,0 +1,9 @@
+/target/
+/dist/
+providers.json
+workspace.json
+language.json
+*.log
+*.corrupt.*
+.DS_Store
+Thumbs.db

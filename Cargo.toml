@@ -1,0 +1,42 @@
+[package]
+name = "shadewisp"
+version = "0.1.0"
+edition = "2024"
+publish = false
+# Dual licensing under AGPL or a commercial license (see LICENSE, LICENSE-COMMERCIAL.md, and NOTICE).
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "danqing"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+dirs = "6"
+gpui-kit = "=1.0.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+time = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.13", default-features = false, features = ["async-io", "file_chooser", "raw_handle", "wayland"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+[dev-dependencies]
+http = "1"
+
+[profile.dev]
+debug = 0
