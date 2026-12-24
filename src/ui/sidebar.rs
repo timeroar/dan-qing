@@ -72,27 +72,28 @@ impl Studio {
             .border_1()
             .border_color(rgb(WARNING))
             .child(
-                row()
-                    .gap(px(6.))
-                    .child(icon(I::Trash, 15., WARNING))
-                    .child(
-                        label(format!(
-                            "{}「{}」",
-                            ui.delete,
-                            ui.session_name(self.session())
-                        ))
-                        .min_w_0()
-                        .truncate(),
-                    ),
+                row().gap(px(6.)).child(icon(I::Trash, 15., WARNING)).child(
+                    label(format!(
+                        "{}「{}」",
+                        ui.delete,
+                        ui.session_name(self.session())
+                    ))
+                    .min_w_0()
+                    .truncate(),
+                ),
             )
             .child(small(ui.delete_session_hint).text_color(rgb(WARNING)))
             .child(
                 row()
                     .gap(px(6.))
                     .child(spacer())
-                    .child(chip("cancel-delete-session", ui.cancel, false, cx, |s, _, _| {
-                        s.confirm = None
-                    }))
+                    .child(chip(
+                        "cancel-delete-session",
+                        ui.cancel,
+                        false,
+                        cx,
+                        |s, _, _| s.confirm = None,
+                    ))
                     .child(
                         click("confirm-delete-session", cx, |s, w, cx| {
                             s.confirm = None;

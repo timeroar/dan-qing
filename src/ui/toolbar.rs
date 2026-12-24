@@ -204,13 +204,9 @@ impl Studio {
                             let name = ui.style(i);
                             let detail = format!("{} · {}", name, ui.style_detail(i));
                             styles = styles.child(
-                                chip(
-                                    ("style", i),
-                                    name,
-                                    self.style == i,
-                                    cx,
-                                    move |s, _, _| s.style = i,
-                                )
+                                chip(("style", i), name, self.style == i, cx, move |s, _, _| {
+                                    s.style = i
+                                })
                                 .tooltip(move |w, cx| {
                                     gpui_kit::component::tooltip::Tooltip::new(detail.clone())
                                         .build(w, cx)

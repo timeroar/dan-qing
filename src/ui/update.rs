@@ -16,7 +16,6 @@ pub(super) enum UpdateState {
     Failed(Release, String),
 }
 
-
 fn release_notes(raw: &str) -> String {
     let mut out = Vec::new();
     for line in raw.lines() {
@@ -38,7 +37,9 @@ fn strip_md_links(line: &str) -> String {
     while let Some(start) = rest.find('[') {
         let after = &rest[start + 1..];
         let Some(mid) = after.find("](") else { break };
-        let Some(end) = after[mid + 2..].find(')') else { break };
+        let Some(end) = after[mid + 2..].find(')') else {
+            break;
+        };
         out.push_str(&rest[..start]);
         out.push_str(&after[..mid]);
         rest = &after[mid + 2 + end + 1..];
@@ -199,38 +200,44 @@ impl Studio {
             _ => return div(),
         };
         let dismiss = !matches!(self.update, UpdateState::Downloading(_));
-        div().absolute().right(px(RIGHT + 18.)).bottom(px(64.)).child(
-            col()
-                .w(px(330.))
-                .gap(px(8.))
-                .p(px(14.))
-                .rounded(px(10.))
-                .border_1()
-                .border_color(rgb(LINE))
-                .bg(rgb(PANEL))
-                .shadow_lg()
-                .child(
-                    row()
-                        .gap(px(8.))
-                        .child(icon(I::Download, 15., ACCENT))
-                        .child(title_label(title))
-                        .child(spacer())
-                        .when(dismiss, |v| {
-                            v.child(icon_button(
-                                "update-dismiss",
-                                I::X,
-                                ui.close,
-                                cx,
-                                |s, _, _| match s.update.clone() {
-                                    UpdateState::Available(r) => s.update_hidden = Some(r.version),
-                                    _ => s.update = UpdateState::Idle,
-                                },
-                            ))
-                        }),
-                )
-                .when(!detail.is_empty(), |v| v.child(small(detail)))
-                .child(actions),
-        )
+        div()
+            .absolute()
+            .right(px(RIGHT + 18.))
+            .bottom(px(64.))
+            .child(
+                col()
+                    .w(px(330.))
+                    .gap(px(8.))
+                    .p(px(14.))
+                    .rounded(px(10.))
+                    .border_1()
+                    .border_color(rgb(LINE))
+                    .bg(rgb(PANEL))
+                    .shadow_lg()
+                    .child(
+                        row()
+                            .gap(px(8.))
+                            .child(icon(I::Download, 15., ACCENT))
+                            .child(title_label(title))
+                            .child(spacer())
+                            .when(dismiss, |v| {
+                                v.child(icon_button(
+                                    "update-dismiss",
+                                    I::X,
+                                    ui.close,
+                                    cx,
+                                    |s, _, _| match s.update.clone() {
+                                        UpdateState::Available(r) => {
+                                            s.update_hidden = Some(r.version)
+                                        }
+                                        _ => s.update = UpdateState::Idle,
+                                    },
+                                ))
+                            }),
+                    )
+                    .when(!detail.is_empty(), |v| v.child(small(detail)))
+                    .child(actions),
+            )
     }
 
     /// Modal steps: confirm download, confirm opening an installer, show the

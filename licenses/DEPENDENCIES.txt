@@ -1,6 +1,6 @@
 # DanQing Locked Third-Party Dependency Inventory
 # Generated from Cargo.lock via: python3 scripts/check_notices.py --write
-# Total external locked crates: 798
+# Total external locked crates: 801
 # Format: <name> <version> | <SPDX license> | <upstream source URL>
 
 accesskit 0.24.1 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit
@@ -28,6 +28,7 @@ annotate-snippets 0.12.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/ann
 anstyle 1.0.15 | MIT OR Apache-2.0 | https://github.com/rust-cli/anstyle.git
 anyhow 1.0.105 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow
 arbitrary 1.5.0 | MIT OR Apache-2.0 | https://github.com/rust-fuzz/arbitrary/
+arboard 3.7.0 | MIT OR Apache-2.0 | https://github.com/1Password/arboard
 arc-swap 1.9.5 | MIT OR Apache-2.0 | https://github.com/vorner/arc-swap
 arg_enum_proc_macro 0.3.4 | MIT | https://github.com/lu-zero/arg_enum_proc_macro
 arraydeque 0.5.1 | MIT/Apache-2.0 | https://github.com/andylokandy/arraydeque
@@ -91,6 +92,7 @@ cfg-if 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if
 cfg_aliases 0.2.2 | MIT | https://github.com/katharostech/cfg_aliases
 chacha20 0.10.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/stream-ciphers
 cipher 0.5.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits
+clipboard-win 5.5.0 | BSL-1.0 | https://github.com/DoumanAsh/clipboard-win
 cmov 0.5.4 | Apache-2.0 OR MIT | https://github.com/RustCrypto/utils
 codespan-reporting 0.13.1 | Apache-2.0 | https://github.com/brendanzab/codespan
 color_quant 1.1.0 | MIT | https://github.com/image-rs/color_quant.git
@@ -149,6 +151,7 @@ equator 0.4.2 | MIT | https://github.com/sarah-ek/equator/
 equator-macro 0.4.2 | MIT | https://github.com/sarah-ek/equator/
 equivalent 1.0.3 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/equivalent
 errno 0.3.15 | MIT OR Apache-2.0 | https://github.com/lambda-fairy/rust-errno
+error-code 3.4.0 | BSL-1.0 | https://github.com/DoumanAsh/error-code
 etagere 0.2.15 | MIT/Apache-2.0 | https://github.com/nical/etagere
 etagere 0.3.1 | MIT OR Apache-2.0 | https://github.com/nical/etagere
 euclid 0.22.14 | MIT OR Apache-2.0 | https://github.com/servo/euclid

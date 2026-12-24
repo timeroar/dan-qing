@@ -99,8 +99,6 @@ fn default_model(kind: Kind) -> String {
     }
 }
 
-
-
 /// Parse a trdanqing:// import URL. Does not write configuration.
 pub fn parse_import_url(raw: &str) -> Result<ImportRequest> {
     let raw = raw.trim();
@@ -297,11 +295,7 @@ pub fn take_pending_url(config_dir: &Path) -> Option<String> {
     let raw = fs::read_to_string(&path).ok()?;
     let _ = fs::remove_file(&path);
     let raw = raw.trim().to_owned();
-    if raw.is_empty() {
-        None
-    } else {
-        Some(raw)
-    }
+    if raw.is_empty() { None } else { Some(raw) }
 }
 
 /// Redact secrets from a URL for logs / error messages.
@@ -569,7 +563,11 @@ mod tests {
     fn pending_url_roundtrip() {
         let _g = LOCK.lock().unwrap();
         let dir = tempfile::tempdir().unwrap();
-        write_pending_url(dir.path(), "trdanqing://import?base_url=https://x&api_key=y").unwrap();
+        write_pending_url(
+            dir.path(),
+            "trdanqing://import?base_url=https://x&api_key=y",
+        )
+        .unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

@@ -24,7 +24,6 @@ use crate::{
     storage::{Session, Status, Store, Ticket, Workspace},
     tools::Tool,
 };
-use std::sync::{Arc, Mutex};
 use anyhow::{Context as _, Result, ensure};
 use canvas::{Pointer, View};
 use controls::*;
@@ -41,6 +40,7 @@ use gpui_kit::{
 };
 use settings::Editor;
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 use tokio::{runtime::Runtime, task::AbortHandle};
 use uuid::Uuid;
 
@@ -177,6 +177,7 @@ struct Studio {
 }
 
 impl Studio {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         store: Store,
         work: Workspace,
@@ -699,18 +700,16 @@ impl Render for Studio {
             Page::Library => self.library(cx),
             _ => self.canvas(window, cx),
         };
-        root.child(self.header(cx)).child(
-            row()
-                .items_stretch()
-                .flex_1()
-                .min_h_0()
-                .child(self.sidebar(cx))
-                .child(
-                    col()
-                        .flex_1()
-                        .min_w_0()
-                        .child(center)
-                        .when(!self.message.is_empty(), |v| {
+        root.child(self.header(cx))
+            .child(
+                row()
+                    .items_stretch()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.sidebar(cx))
+                    .child(col().flex_1().min_w_0().child(center).when(
+                        !self.message.is_empty(),
+                        |v| {
                             v.child(
                                 row()
                                     .gap(px(8.))
@@ -731,11 +730,11 @@ impl Render for Studio {
                                         |s, _, _| s.message.clear(),
                                     )),
                             )
-                        }),
-                )
-                .child(self.chat(cx)),
-        )
-        .child(self.import_dialog(cx))
-        .children(self.update_overlays(cx))
+                        },
+                    ))
+                    .child(self.chat(cx)),
+            )
+            .child(self.import_dialog(cx))
+            .children(self.update_overlays(cx))
     }
 }

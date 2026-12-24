@@ -213,7 +213,11 @@ impl Studio {
         )
     }
 
-    pub(super) fn preview_compare_chip(&self, result: Uuid, cx: &Context<Self>) -> Option<Stateful<Div>> {
+    pub(super) fn preview_compare_chip(
+        &self,
+        result: Uuid,
+        cx: &Context<Self>,
+    ) -> Option<Stateful<Div>> {
         self.compare_chip("compare-preview", result, cx)
     }
 }

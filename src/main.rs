@@ -80,46 +80,46 @@ fn run() -> anyhow::Result<()> {
         }
     });
     app.run(move |cx| {
-            gpui_kit::init(cx);
-            ui::theme::install(cx);
-            ui::install_language(language, cx);
-            cx.on_window_closed(|cx, _| {
-                if cx.windows().is_empty() {
-                    cx.quit()
-                }
-            })
-            .detach();
-            let bounds = Bounds::centered(None, size(px(1260.), px(786.)), cx);
-            let open_urls = inbound_urls.clone();
-            let open = gpui_kit::open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    window_min_size: Some(size(px(1000.), px(650.))),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(language.text().app.into()),
-                        ..Default::default()
-                    }),
-                    app_id: Some("danqing".into()),
-                    #[cfg(target_os = "linux")]
-                    icon: Some(icon.into()),
+        gpui_kit::init(cx);
+        ui::theme::install(cx);
+        ui::install_language(language, cx);
+        cx.on_window_closed(|cx, _| {
+            if cx.windows().is_empty() {
+                cx.quit()
+            }
+        })
+        .detach();
+        let bounds = Bounds::centered(None, size(px(1260.), px(786.)), cx);
+        let open_urls = inbound_urls.clone();
+        let open = gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(1000.), px(650.))),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(language.text().app.into()),
                     ..Default::default()
-                },
-                cx,
-                move |window, cx| {
-                    window.set_window_title(language.text().app);
-                    cx.activate(true);
-                    ui::workspace(store, work, providers, runtime, open_urls, window, cx)
-                },
-            );
-            cx.spawn(async move |cx| {
-                if let Err(error) = open.await {
-                    diagnostics::report("工作区窗口创建失败，请检查显示和显卡驱动", &error);
-                    open_failed.set(true);
-                    cx.update(|cx| cx.quit());
-                }
-            })
-            .detach();
-        });
+                }),
+                app_id: Some("danqing".into()),
+                #[cfg(target_os = "linux")]
+                icon: Some(icon.into()),
+                ..Default::default()
+            },
+            cx,
+            move |window, cx| {
+                window.set_window_title(language.text().app);
+                cx.activate(true);
+                ui::workspace(store, work, providers, runtime, open_urls, window, cx)
+            },
+        );
+        cx.spawn(async move |cx| {
+            if let Err(error) = open.await {
+                diagnostics::report("工作区窗口创建失败，请检查显示和显卡驱动", &error);
+                open_failed.set(true);
+                cx.update(|cx| cx.quit());
+            }
+        })
+        .detach();
+    });
     anyhow::ensure!(!failed.get(), "窗口创建失败");
     Ok(())
 }

@@ -150,18 +150,20 @@ impl Studio {
                                 .gap(px(8.))
                                 .child(match self.chat_compare(id, cx) {
                                     Some(view) => view.into_any_element(),
-                                    None => click(("result", idx), cx, move |s, _, _| s.view_image(id))
-                                        .h(px(148.))
-                                        .w_full()
-                                        .rounded(px(7.))
-                                        .bg(rgb(BG))
-                                        .overflow_hidden()
-                                        .child(
-                                            img(self.store.preview(id))
-                                                .size_full()
-                                                .object_fit(ObjectFit::Contain),
-                                        )
-                                        .into_any_element(),
+                                    None => {
+                                        click(("result", idx), cx, move |s, _, _| s.view_image(id))
+                                            .h(px(148.))
+                                            .w_full()
+                                            .rounded(px(7.))
+                                            .bg(rgb(BG))
+                                            .overflow_hidden()
+                                            .child(
+                                                img(self.store.preview(id))
+                                                    .size_full()
+                                                    .object_fit(ObjectFit::Contain),
+                                            )
+                                            .into_any_element()
+                                    }
                                 })
                                 .child(
                                     selectable(("history-meta", idx), meta, cx)
@@ -463,14 +465,11 @@ impl Studio {
                     .min_h_0()
                     .child(self.messages(cx))
                     .child(
-                        div()
-                            .absolute()
-                            .inset_0()
-                            .child(
-                                gpui_kit::component::scroll::Scrollbar::vertical(&self.chat_scroll)
-                                    .mode(gpui_kit::component::scroll::ScrollbarMode::Always)
-                                    .viewport_from_layout(),
-                            ),
+                        div().absolute().inset_0().child(
+                            gpui_kit::component::scroll::Scrollbar::vertical(&self.chat_scroll)
+                                .mode(gpui_kit::component::scroll::ScrollbarMode::Always)
+                                .viewport_from_layout(),
+                        ),
                     ),
             )
             .child(composer)
