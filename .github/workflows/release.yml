@@ -1,4 +1,4 @@
-name: Portable Release Draft
+name: Portable and Installer Release Draft
 
 on:
   push:
@@ -20,7 +20,7 @@ env:
 
 jobs:
   build:
-    name: Build portable (${{ matrix.platform }})
+    name: Build portable + installer (${{ matrix.platform }})
     if: "!github.event.deleted"
     runs-on: ${{ matrix.os }}
     strategy:
@@ -32,31 +32,43 @@ jobs:
             target: x86_64-pc-windows-msvc
             bin: danqing.exe
             archive: zip
+            installer: windows
+            arch: x64
           - platform: windows-arm64
             os: windows-11-arm
             target: aarch64-pc-windows-msvc
             bin: danqing.exe
             archive: zip
+            installer: windows
+            arch: arm64
           - platform: macos-arm64
             os: macos-15
             target: aarch64-apple-darwin
             bin: danqing
             archive: tar.gz
+            installer: macos
+            arch: arm64
           - platform: macos-x64
             os: macos-15-intel
             target: x86_64-apple-darwin
             bin: danqing
             archive: tar.gz
+            installer: macos
+            arch: x64
           - platform: linux-x64
             os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             bin: danqing
             archive: tar.gz
+            installer: linux
+            arch: x64
           - platform: linux-arm64
             os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             bin: danqing
             archive: tar.gz
+            installer: linux
+            arch: arm64
 
     steps:
       - uses: actions/checkout@v4
@@ -132,6 +144,67 @@ jobs:
             dist/DanQing-*.tar.gz
           if-no-files-found: error
 
+      # ---- Installers (unsigned; built from the portable archive produced above) ----
+
+      - name: Install NSIS (Windows)
+        if: matrix.installer == 'windows'
+        shell: pwsh
+        run: |
+          $makensis = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if (-not $makensis) {
+            foreach ($p in @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe")) {
+              if ($p -and (Test-Path $p)) { $makensis = $p; break }
+            }
+          }
+          if (-not $makensis) {
+            Write-Host "NSIS not found; installing with Chocolatey"
+            choco install nsis -y --no-progress
+          }
+          $found = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if (-not $found) {
+            foreach ($p in @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe")) {
+              if ($p -and (Test-Path $p)) { Write-Host "makensis: $p"; $found = $p; break }
+            }
+          }
+          if (-not $found) { throw "makensis.exe not available after install" }
+          & "$found" /VERSION
+
+      - name: Build Windows setup.exe (NSIS, unsigned)
+        if: matrix.installer == 'windows'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          export PATH="$PATH:/c/Program Files (x86)/NSIS:/c/Program Files/NSIS"
+          bash packaging/installers/build-windows-setup.sh "${{ matrix.arch }}" dist dist
+
+      - name: Build macOS DMG (hdiutil, unsigned)
+        if: matrix.installer == 'macos'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: bash packaging/installers/build-macos-dmg.sh "${{ matrix.arch }}" dist dist
+
+      - name: Build Linux .deb (dpkg-deb)
+        if: matrix.installer == 'linux'
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          command -v dpkg-deb >/dev/null || { sudo apt-get update && sudo apt-get install -y --no-install-recommends dpkg; }
+          command -v fakeroot >/dev/null || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot; }
+          bash packaging/installers/build-linux-deb.sh "${{ matrix.arch }}" dist dist
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: |
+            dist/DanQing-*-setup.exe
+            dist/DanQing-*-macos-*.dmg
+            dist/danqing_*.deb
+          if-no-files-found: error
+
   publish-draft:
     name: Create Draft Release with SHA256SUMS
     needs: build
@@ -139,20 +212,58 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download all portable archives
+      - name: Download all portable archives and installers
         uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
+      - name: Check expected portable packages and installers
+        shell: bash
+        env:
+          VERSION: ${{ (github.event.inputs.tag || github.ref_name) }}
+        run: |
+          VERSION="${VERSION#v}"
+          cd dist
+          ls -la
+          missing=0
+          for f in \
+            "DanQing-${VERSION}-windows-x64-portable.zip" \
+            "DanQing-${VERSION}-windows-arm64-portable.zip" \
+            "DanQing-${VERSION}-macos-arm64-portable.tar.gz" \
+            "DanQing-${VERSION}-macos-x64-portable.tar.gz" \
+            "DanQing-${VERSION}-linux-x64-portable.tar.gz" \
+            "DanQing-${VERSION}-linux-arm64-portable.tar.gz" \
+            "DanQing-${VERSION}-windows-x64-setup.exe" \
+            "DanQing-${VERSION}-windows-arm64-setup.exe" \
+            "DanQing-${VERSION}-macos-arm64.dmg" \
+            "DanQing-${VERSION}-macos-x64.dmg" \
+            "danqing_${VERSION}_amd64.deb" \
+            "danqing_${VERSION}_arm64.deb"; do
+            if [ ! -f "$f" ]; then echo "missing: $f"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ] || { echo "expected 6 portable packages and 6 installers" >&2; exit 1; }
+
       - name: Generate and verify SHA256SUMS.txt
         shell: bash
         run: |
           cd dist
-          ls -la
-          sha256sum DanQing-* | sort -k2 > SHA256SUMS.txt
+          sha256sum DanQing-* danqing_*.deb | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 12
+
+      - name: Refuse to touch an existing release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if gh release view "${TAG}" --repo "${{ github.repository }}" --json isDraft,tagName >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists (draft or published). Not creating, replacing, or deleting anything." >&2
+            exit 1
+          fi
+          echo "No existing release for ${TAG}; a new draft will be created."
 
       - name: Create GitHub Draft Release
         shell: bash
@@ -167,4 +278,4 @@ jobs:
             --draft \
             --generate-notes \
             --title "DanQing ${VERSION}" \
-            DanQing-* SHA256SUMS.txt
+            DanQing-* danqing_*.deb SHA256SUMS.txt
