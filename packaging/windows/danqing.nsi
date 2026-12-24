@@ -59,7 +59,7 @@ VIAddVersionKey /LANG=0 "CompanyName" "${PUBLISHER}"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "Create Desktop Shortcut"
 
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "${PAYLOAD}\LICENSE"
+!insertmacro MUI_PAGE_LICENSE "${PAYLOAD}/LICENSE"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -130,7 +130,7 @@ Section "DanQing" SecApp
   SetRegView 64
   Call CheckDirectory
   SetOutPath "$INSTDIR"
-  File /r "${PAYLOAD}\*.*"
+  File /r "${PAYLOAD}/*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\DanQing"

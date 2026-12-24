@@ -69,17 +69,20 @@ rm -f "$SETUP"
 native() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
+# NSIS treats backslashes as escapes, so compiler paths must use forward slashes.
+# PAYLOAD is also passed with forward slashes, and danqing.nsi joins it with /.
+nsppath() { native "$1" | sed 's|\\|/|g'; }
 winpath() { native "$1" | sed 's|/|\\|g'; }
 
 echo "Building $SETUP"
 "$MAKENSIS" -V2 \
   "-DAPP_VERSION=${VERSION}" \
   "-DAPP_VERSION_NUMERIC=${NUMERIC}" \
-  "-DSETUP_PATH=$(native "$SETUP")" \
-  "-DPAYLOAD=$(winpath "$PAYLOAD")" \
+  "-DSETUP_PATH=$(nsppath "$SETUP")" \
+  "-DPAYLOAD=$(nsppath "$PAYLOAD")" \
   "-DAPP_ARCH=${ARCH}" \
-  "-DICO_PATH=$(native "$ICO")" \
-  "$(native "$NSI")"
+  "-DICO_PATH=$(nsppath "$ICO")" \
+  "$(nsppath "$NSI")"
 
 [ -f "$SETUP" ] || { echo "setup.exe was not produced" >&2; exit 1; }
 if command -v file >/dev/null 2>&1; then file "$SETUP"; fi

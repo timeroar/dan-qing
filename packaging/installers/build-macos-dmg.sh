@@ -18,6 +18,6 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-"$HERE/create-macos-app.sh" "$ARCH" "$PORTABLE_DIR" "$WORK_DIR"
-"$HERE/create-dmg.sh" "$ARCH" "$WORK_DIR" "$OUT_DIR"
+bash "$HERE/create-macos-app.sh" "$ARCH" "$PORTABLE_DIR" "$WORK_DIR"
+bash "$HERE/create-dmg.sh" "$ARCH" "$WORK_DIR" "$OUT_DIR"
 rm -rf "${WORK_DIR}"
