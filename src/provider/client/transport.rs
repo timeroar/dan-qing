@@ -143,8 +143,15 @@ fn model_discovery_reports_only_safe_status_and_format_errors() {
         )
         .unwrap_err();
         let message = format!("{error:#}");
-        assert!(message.contains(hint));
-        assert!(!message.contains("placeholder") && !message.contains("sensitive"));
+        // The provider's own message is shown, with credentials redacted.
+        if status == 200 {
+            assert!(message.contains(hint));
+            assert!(!message.contains("sensitive"));
+        } else {
+            assert!(message.contains("sensitive response"), "{message}");
+            assert!(message.contains("Bearer ***"), "{message}");
+        }
+        assert!(!message.contains("placeholder"));
     }
     for body in [
         "not json",
@@ -440,4 +447,19 @@ fn timeout_is_clear() {
         thread::sleep(Duration::from_millis(220));
     });
     assert!(error(result).contains("超时"));
+}
+
+#[test]
+fn model_discovery_shows_provider_message_or_keeps_hint() {
+    let body = r#"{"error":{"message":"该分组没有可用渠道"}}"#;
+    let message = models(404, body).unwrap_err().to_string();
+    assert_eq!(
+        crate::i18n::Language::Zh.text().message(&message),
+        "HTTP 404 · 该分组没有可用渠道"
+    );
+    let message = models(404, "").unwrap_err().to_string();
+    assert_eq!(
+        message,
+        "HTTP 404 · 该地址不支持 /models，请检查 Base URL 或手动添加模型"
+    );
 }

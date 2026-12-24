@@ -65,19 +65,22 @@ chmod 755 "$ROOT/usr/bin/danqing"
 
 # Desktop entry with absolute Exec
 if [ -f "$TOP/share/applications/danqing.desktop" ]; then
-  sed -e 's|^Exec=.*|Exec=/usr/bin/danqing|' \
+  sed -e 's|^Exec=.*|Exec=/usr/bin/danqing %u|' \
       -e 's|^Icon=.*|Icon=danqing-final|' \
+      -e '/^MimeType=/d' \
       "$TOP/share/applications/danqing.desktop" > "$ROOT/usr/share/applications/danqing.desktop"
+  echo 'MimeType=x-scheme-handler/trdanqing;' >> "$ROOT/usr/share/applications/danqing.desktop"
 else
   cat > "$ROOT/usr/share/applications/danqing.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=DanQing
 Name[zh]=丹青
-Exec=/usr/bin/danqing
+Exec=/usr/bin/danqing %u
 Icon=danqing-final
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;
+MimeType=x-scheme-handler/trdanqing;
 DESKTOP
 fi
 chmod 644 "$ROOT/usr/share/applications/danqing.desktop"

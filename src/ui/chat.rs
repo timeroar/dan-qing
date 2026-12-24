@@ -80,7 +80,7 @@ impl Studio {
                     }));
                 req = req.child(tags);
             }
-            req = req.child(label(ui.history_prompt(e)).w_full());
+            req = req.child(selectable(("history-prompt", i), ui.history_prompt(e), cx).w_full());
             let mut reply = col().gap(px(8.)).flex_shrink_0();
             let prompt = e.prompt.clone();
             let source = e.source_tool();
@@ -113,7 +113,12 @@ impl Studio {
                         ui.cancelled.into()
                     };
                     reply = reply
-                        .child(small(text).text_color(rgb(WARNING)))
+                        .child(
+                            selectable(("history-status", i), text, cx)
+                                .w_full()
+                                .text_size(px(12.))
+                                .text_color(rgb(WARNING)),
+                        )
                         .child(row().child(chip(
                             ("retry", i),
                             ui.retry,
@@ -124,7 +129,11 @@ impl Studio {
                 }
                 Status::Done => {
                     if e.results.is_empty() {
-                        reply = reply.child(small(ui.removed))
+                        reply = reply.child(
+                            selectable(("history-removed", i), ui.removed, cx)
+                                .text_size(px(12.))
+                                .text_color(rgb(MUTED)),
+                        )
                     }
                     for (j, &id) in e.results.iter().enumerate() {
                         let Some(a) = self.work.asset(id) else {
@@ -139,8 +148,9 @@ impl Studio {
                                 .bg(rgb(SURFACE))
                                 .p(px(9.))
                                 .gap(px(8.))
-                                .child(
-                                    click(("result", idx), cx, move |s, _, _| s.view_image(id))
+                                .child(match self.chat_compare(id, cx) {
+                                    Some(view) => view.into_any_element(),
+                                    None => click(("result", idx), cx, move |s, _, _| s.view_image(id))
                                         .h(px(148.))
                                         .w_full()
                                         .rounded(px(7.))
@@ -150,9 +160,14 @@ impl Studio {
                                             img(self.store.preview(id))
                                                 .size_full()
                                                 .object_fit(ObjectFit::Contain),
-                                        ),
+                                        )
+                                        .into_any_element(),
+                                })
+                                .child(
+                                    selectable(("history-meta", idx), meta, cx)
+                                        .text_size(px(12.))
+                                        .text_color(rgb(MUTED)),
                                 )
-                                .child(small(meta))
                                 .child(
                                     row()
                                         .justify_between()
@@ -180,6 +195,7 @@ impl Studio {
                                             cx,
                                             move |s, w, cx| s.download(id, 0, w, cx),
                                         ))
+                                        .children(self.compare_chip(("compare", idx), id, cx))
                                         .child(chip(
                                             ("view", idx),
                                             ui.view,
@@ -440,7 +456,23 @@ impl Studio {
                     .child(icon(I::WandSparkles, 17., ACCENT))
                     .child(title(ui.chat).flex_shrink_0()),
             )
-            .child(self.messages(cx))
+            .child(
+                col()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.messages(cx))
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .child(
+                                gpui_kit::component::scroll::Scrollbar::vertical(&self.chat_scroll)
+                                    .mode(gpui_kit::component::scroll::ScrollbarMode::Always)
+                                    .viewport_from_layout(),
+                            ),
+                    ),
+            )
             .child(composer)
     }
 }

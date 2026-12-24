@@ -99,6 +99,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <string>12.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>${ICON_KEY}
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.timeroar.danqing.import</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>trdanqing</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST

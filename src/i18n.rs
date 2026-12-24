@@ -82,7 +82,7 @@ strings! {
     locale: "zh-CN", "en";
     app: "丹青", "DanQing";
     export_image: "导出图片", "Export image";
-    export_file: "丹青.png", "DanQing.png";
+    export_file: "丹青", "DanQing";
     export: "导出", "Export";
     pick_image: "选择 PNG、JPEG 或 WebP 图片", "Choose PNG, JPEG or WebP images";
     close: "关闭", "Close";
@@ -90,6 +90,9 @@ strings! {
     delete: "删除", "Delete";
     confirm_delete: "确认删除", "Confirm delete";
     download: "下载", "Download";
+    compare: "对比", "Compare";
+    before: "原图", "Before";
+    after: "结果", "After";
     scroll_left: "向左滚动", "Scroll left";
     scroll_right: "向右滚动", "Scroll right";
     no_provider: "未配置供应商", "No provider";
@@ -119,6 +122,15 @@ strings! {
     new_key: "输入供应商提供的密钥", "Enter your provider’s API key";
     no_request: "保存时不会发送请求", "Saving sends no requests";
     save_provider: "保存供应商", "Save provider";
+    import_provider_title: "导入中转配置", "Import relay settings";
+    import_provider_body: "浏览器请求将以下供应商写入本机。确认后才会保存。", "A browser asked to save this provider locally. Nothing is written until you confirm.";
+    import_provider_confirm: "确认导入", "Import";
+    import_provider_cancel: "取消", "Cancel";
+    import_provider_done: "已导入供应商配置", "Provider settings imported.";
+    import_provider_invalid: "协议地址无效，未写入任何配置", "Invalid protocol URL. Nothing was saved.";
+    import_kind: "接口类型", "API type";
+    import_model: "模型", "Model";
+    import_masked_key: "密钥", "API key";
     manual_model: "手动输入模型名，按回车添加", "Type a model name and press Enter";
     models: "图像模型", "Image models";
     no_models: "未返回模型，可手动添加", "No models found. Add one manually.";
@@ -179,6 +191,8 @@ strings! {
     redo: "重做", "Redo";
     preview: "大图预览", "Preview";
     import: "导入图片", "Import";
+    copy_image: "复制图片", "Copy image";
+    save_image_as: "图片另存为", "Save image as";
     load_failed: "原图载入失败，请检查图片文件", "Could not load the original. Check the image file.";
     rotating: "旋转中", "Rotating…";
     rotate: "旋转 90°", "Rotate 90°";
@@ -258,6 +272,32 @@ strings! {
     cafe: "咖 啡", "Café";
     flowers: "花 店", "Florist";
     sample: "样 张", "SAMPLE";
+    update_available: "发现新版本", "New version available";
+    update_versions: "新版本 {new} · 当前版本 {cur}", "Version {new} · current {cur}";
+    update_now: "更新", "Update";
+    update_later: "稍后提醒", "Later";
+    check_updates: "检查更新", "Check for updates";
+    checking_updates: "正在检查更新…", "Checking for updates…";
+    up_to_date: "当前已是最新版本", "You are on the latest version.";
+    update_check_failed: "检查更新失败，请检查网络后重试", "Could not check for updates. Check the network and try again.";
+    current_version: "当前版本", "Current version";
+    update_confirm_title: "下载更新", "Download update";
+    update_notes: "更新日志", "What's new";
+    update_notes_empty: "这一版没有写更新日志。", "This version has no release notes.";
+    update_confirm_installer: "将下载新版本的安装程序，并对照 SHA256SUMS.txt 校验 SHA-256。校验通过后，需你再次确认才会打开安装程序。", "The new installer will be downloaded and its SHA-256 checked against SHA256SUMS.txt. It opens only after you confirm again.";
+    update_confirm_deb: "将下载新版本的 .deb 安装包，并对照 SHA256SUMS.txt 校验 SHA-256。校验通过后保存到下载目录，由你自行安装。", "The new .deb package will be downloaded and its SHA-256 checked against SHA256SUMS.txt. It is saved to your downloads folder for you to install.";
+    update_confirm_portable: "将下载新版本的便携包，并对照 SHA256SUMS.txt 校验 SHA-256。校验通过后保存到下载目录，不会替换正在运行的程序。", "The new portable package will be downloaded and its SHA-256 checked against SHA256SUMS.txt. It is saved to your downloads folder; the running program is not replaced.";
+    update_start_download: "开始下载", "Download";
+    update_downloading: "正在下载并校验更新…", "Downloading and verifying the update…";
+    update_ready_title: "更新已下载并通过校验", "Update downloaded and verified";
+    update_ready_installer: "是否现在打开安装程序？安装前请先关闭丹青。", "Open the installer now? Close DanQing before installing.";
+    update_open_installer: "打开安装程序", "Open installer";
+    update_saved_portable: "新版便携包已保存到下面的位置。请退出丹青，解压后替换原来的程序文件。", "The new portable package is saved at the location below. Quit DanQing, extract it and replace the old program files.";
+    update_saved_deb: "新版 .deb 安装包已保存到下面的位置。请退出丹青后安装，例如：sudo apt install ./文件名", "The new .deb package is saved at the location below. Quit DanQing, then install it, for example: sudo apt install ./filename";
+    update_show_folder: "打开所在文件夹", "Show in folder";
+    update_failed_title: "更新未完成", "Update not completed";
+    update_failed_hint: "没有安装或替换任何文件。", "Nothing was installed or replaced.";
+    update_release_page: "打开发布页", "Open release page";
 }
 
 impl Text {
@@ -354,4 +394,69 @@ fn locale_precedence_and_variants() {
     }
     assert_eq!(Language::from_locales(["", "", ""]), En);
     assert_eq!(Language::from_locales(["ja_JP", "zh"]), En);
+}
+
+/// Default name offered by every save dialog: the app name, the local date and
+/// time, and a short random suffix, so separate exports never share a name.
+pub fn export_file_name(prefix: &str) -> String {
+    let (year, month, day, hour, minute, second) = local_now();
+    let random = uuid::Uuid::new_v4().as_u128() as u32 % 10_000;
+    format!("{prefix}-{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}-{random:04}.png")
+}
+
+fn local_now() -> (i32, i32, i32, i32, i32, i32) {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs()) as libc::time_t;
+    // SAFETY: `tm` is written by the C library for the given timestamp.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    #[cfg(unix)]
+    let ok = unsafe { !libc::localtime_r(&seconds, &mut tm).is_null() };
+    #[cfg(windows)]
+    let ok = unsafe { libc::localtime_s(&mut tm, &seconds) == 0 };
+    #[cfg(not(any(unix, windows)))]
+    let ok = false;
+    if !ok {
+        let utc = time::OffsetDateTime::now_utc();
+        return (
+            utc.year(),
+            utc.month() as i32,
+            utc.day() as i32,
+            utc.hour() as i32,
+            utc.minute() as i32,
+            utc.second() as i32,
+        );
+    }
+    (
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec,
+    )
+}
+
+#[cfg(test)]
+mod export_name_tests {
+    use super::export_file_name;
+
+    #[test]
+    fn export_names_keep_the_png_suffix_and_differ_between_exports() {
+        let a = export_file_name("丹青");
+        let b = export_file_name("DanQing");
+        for (name, prefix) in [(&a, "丹青-"), (&b, "DanQing-")] {
+            assert!(name.starts_with(prefix), "{name}");
+            assert!(name.ends_with(".png"), "{name}");
+            let parts: Vec<_> = name[prefix.len()..name.len() - 4].split('-').collect();
+            assert_eq!(parts.len(), 3, "{name}");
+            assert_eq!(parts[0].len(), 8);
+            assert_eq!(parts[1].len(), 6);
+            assert_eq!(parts[2].len(), 4);
+            assert!(parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit())));
+        }
+        let names: std::collections::HashSet<_> =
+            (0..200).map(|_| export_file_name("丹青")).collect();
+        assert!(names.len() > 150, "only {} distinct names", names.len());
+    }
 }

@@ -90,6 +90,52 @@ impl Studio {
         self.download(asset.id, 0, window, cx)
     }
 
+    /// Removes one layer, the same way the layer panel's remove button does.
+    pub(super) fn delete_layer(&mut self, id: Uuid) {
+        if self.session().layers.iter().any(|l| l.id == id) {
+            self.work.current_mut().remove_layer(id);
+            self.save();
+        }
+    }
+
+    fn layer_asset(&self, layer: Uuid) -> Option<Uuid> {
+        self.session()
+            .layers
+            .iter()
+            .find(|l| l.id == layer)
+            .map(|l| l.asset)
+    }
+
+    /// Saves the original image of one layer through the save dialog.
+    pub(super) fn export_layer(&mut self, layer: Uuid, window: &Window, cx: &mut Context<Self>) {
+        if let Some(asset) = self.layer_asset(layer) {
+            self.download(asset, 0, window, cx)
+        }
+    }
+
+    /// Puts the original image of one layer on the system clipboard.
+    pub(super) fn copy_layer_image(&mut self, layer: Uuid, cx: &mut Context<Self>) {
+        let Some(asset) = self.layer_asset(layer) else {
+            return;
+        };
+        let source = self.store.path(asset);
+        let job = self.runtime.spawn_blocking(move || std::fs::read(&source));
+        cx.spawn(async move |this, cx| {
+            let png = job.await.ok().and_then(|r| r.ok());
+            let _ = this.update(cx, |s, cx| {
+                let ok = png.is_some_and(|png| write_image_clipboard(png, cx).is_ok());
+                s.message = if ok {
+                    "图片已复制".into()
+                } else {
+                    diagnostics::event("图片复制失败");
+                    "无法复制图片到剪贴板".into()
+                };
+                cx.notify()
+            });
+        })
+        .detach();
+    }
+
     pub(super) fn download(
         &mut self,
         id: Uuid,
@@ -418,4 +464,41 @@ impl Studio {
         .detach();
         cx.notify()
     }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn write_image_clipboard(png: Vec<u8>, cx: &mut App) -> Result<()> {
+    cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(
+        ImageFormat::Png,
+        png,
+    )));
+    Ok(())
+}
+
+/// GPUI's Linux clipboard only publishes text, so images go through arboard.
+/// The clipboard object is kept alive because X11 serves the image from this
+/// process until another application takes the clipboard.
+#[cfg(target_os = "linux")]
+fn write_image_clipboard(png: Vec<u8>, _: &mut App) -> Result<()> {
+    use std::sync::{Mutex, OnceLock};
+    static CLIPBOARD: OnceLock<Mutex<Option<arboard::Clipboard>>> = OnceLock::new();
+    let pixels = ::image::load_from_memory(&png)
+        .context("图片解码失败")?
+        .to_rgba8();
+    let (width, height) = pixels.dimensions();
+    let mut slot = CLIPBOARD
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if slot.is_none() {
+        *slot = Some(arboard::Clipboard::new().map_err(|e| anyhow::anyhow!("{e}"))?);
+    }
+    slot.as_mut()
+        .context("剪贴板不可用")?
+        .set_image(arboard::ImageData {
+            width: width as usize,
+            height: height as usize,
+            bytes: pixels.into_raw().into(),
+        })
+        .map_err(|e| anyhow::anyhow!("{e}"))
 }

@@ -4,38 +4,26 @@ const PAGE_SIZE: usize = 8;
 impl Studio {
     fn name_editor(&self, input: &Entity<InputState>, cx: &Context<Self>) -> Div {
         let ui = tr(cx);
-        let confirm = self.confirm == Some(Deletion::Session);
         col()
             .gap(px(8.))
             .p(px(8.))
             .bg(rgb(SURFACE))
             .rounded(px(9.))
             .child(Input::new(input).small())
-            .when(confirm, |v| {
-                v.child(small(ui.delete_session_hint).text_color(rgb(WARNING)))
-            })
             .child(
                 row()
                     .gap(px(4.))
                     .child(
-                        click("delete-session", cx, |s, w, cx| {
-                            if s.confirm == Some(Deletion::Session) {
-                                s.delete_current(w, cx)
-                            } else {
-                                s.confirm = Some(Deletion::Session)
-                            }
+                        click("delete-session", cx, |s, _, _| {
+                            // Hand over to the delete confirmation instead of
+                            // mixing it into the rename editor.
+                            s.name = None;
+                            s.confirm = Some(Deletion::Session)
                         })
                         .px(px(5.))
                         .py(px(4.))
                         .rounded(px(4.))
-                        .child(
-                            small(if confirm {
-                                ui.confirm_delete
-                            } else {
-                                ui.delete
-                            })
-                            .text_color(rgb(WARNING)),
-                        ),
+                        .child(small(ui.delete).text_color(rgb(WARNING))),
                     )
                     .child(spacer())
                     .child(icon_button(
@@ -72,6 +60,57 @@ impl Studio {
             )
     }
 
+    /// Asks before deleting a session. This is not the rename editor: there is
+    /// no name field and no check mark, only cancel and confirm delete.
+    fn delete_confirm(&self, cx: &Context<Self>) -> Div {
+        let ui = tr(cx);
+        col()
+            .gap(px(8.))
+            .p(px(9.))
+            .bg(rgb(SURFACE))
+            .rounded(px(9.))
+            .border_1()
+            .border_color(rgb(WARNING))
+            .child(
+                row()
+                    .gap(px(6.))
+                    .child(icon(I::Trash, 15., WARNING))
+                    .child(
+                        label(format!(
+                            "{}「{}」",
+                            ui.delete,
+                            ui.session_name(self.session())
+                        ))
+                        .min_w_0()
+                        .truncate(),
+                    ),
+            )
+            .child(small(ui.delete_session_hint).text_color(rgb(WARNING)))
+            .child(
+                row()
+                    .gap(px(6.))
+                    .child(spacer())
+                    .child(chip("cancel-delete-session", ui.cancel, false, cx, |s, _, _| {
+                        s.confirm = None
+                    }))
+                    .child(
+                        click("confirm-delete-session", cx, |s, w, cx| {
+                            s.confirm = None;
+                            s.delete_current(w, cx)
+                        })
+                        .flex_shrink_0()
+                        .h(px(27.))
+                        .px(px(8.))
+                        .justify_center()
+                        .text_size(px(12.))
+                        .rounded(px(6.))
+                        .bg(rgb(CINNABAR))
+                        .text_color(rgb(WHITE))
+                        .child(ui.confirm_delete),
+                    ),
+            )
+    }
+
     pub(super) fn sidebar(&self, cx: &Context<Self>) -> Div {
         let ui = tr(cx);
         let session = self.session();
@@ -84,6 +123,10 @@ impl Studio {
         for (i, sess) in self.work.sessions.iter().enumerate() {
             let selected = i == self.work.active;
             let sid = sess.id;
+            if selected && self.confirm == Some(Deletion::Session) && self.name.is_none() {
+                list = list.child(self.delete_confirm(cx));
+                continue;
+            }
             if selected && let Some(input) = &self.name {
                 list = list.child(self.name_editor(input, cx));
                 continue;
@@ -209,9 +252,12 @@ impl Studio {
                                     s.work.active = index;
                                     s.switch_session(w, cx)
                                 }
-                                s.edit_name(w, cx);
                                 if idx == 1 {
+                                    s.session_menu = None;
+                                    s.name = None;
                                     s.confirm = Some(Deletion::Session)
+                                } else {
+                                    s.edit_name(w, cx);
                                 }
                             }
                         })

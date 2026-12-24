@@ -115,6 +115,13 @@ impl Text {
         }
     }
 
+    pub fn style_detail(&self, index: usize) -> &'static str {
+        match self.language {
+            Language::Zh => STYLES[index].1,
+            Language::En => EN_STYLES[index].1,
+        }
+    }
+
     pub fn description(&self, tool: Tool) -> &'static str {
         if self.language == Language::Zh {
             return tool.prompt();

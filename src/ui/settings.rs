@@ -359,7 +359,9 @@ impl Studio {
                     .gap(px(7.))
                     .child(icon(I::LockKeyhole, 15., JADE))
                     .child(small(ui.plain_key)),
-            );
+            )
+            .child(rule())
+            .child(self.update_settings_entry(cx));
         let mut tabs = row().gap(px(8.));
         for (i, k) in Kind::ALL.into_iter().enumerate() {
             tabs = tabs.child(

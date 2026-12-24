@@ -1,4 +1,5 @@
 mod client;
+pub(crate) use client::PROVIDER_MARK;
 
 use crate::{image::Expansion, tools::Tool};
 use anyhow::{Result, ensure};

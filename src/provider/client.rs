@@ -216,7 +216,175 @@ struct Item {
     url: Option<String>,
 }
 
-async fn read_limited(mut response: Response, limit: usize) -> Result<Vec<u8>> {
+/// Marks a message that came from the provider's own error body. The marker is
+/// invisible and is removed by the UI before display. It lets the UI tell a
+/// provider message apart from unknown stored text, which stays hidden.
+pub(crate) const PROVIDER_MARK: char = '\u{2063}';
+/// Largest error body read from a failed response.
+const ERROR_BODY_LIMIT: usize = 16 * 1024;
+/// Longest provider message kept for display, in characters.
+const PROVIDER_MESSAGE_CHARS: usize = 300;
+
+/// Builds "HTTP <status> · <hint>", replacing the hint with the provider's own
+/// message when the bounded error body contains a usable one.
+async fn http_failure(response: &mut Response, hint: &str, secret: &str) -> String {
+    let status = response.status().as_u16();
+    match read_error_body(response)
+        .await
+        .and_then(|body| provider_message(&body, secret))
+    {
+        Some(message) => format!("HTTP {status} · {PROVIDER_MARK}{message}"),
+        None => format!("HTTP {status} · {hint}"),
+    }
+}
+
+async fn read_error_body(response: &mut Response) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    // Stop at the limit instead of failing, so a huge error page never loads fully.
+    while bytes.len() < ERROR_BODY_LIMIT {
+        match response.chunk().await {
+            Ok(Some(chunk)) => {
+                let take = chunk.len().min(ERROR_BODY_LIMIT - bytes.len());
+                bytes.extend_from_slice(&chunk[..take]);
+            }
+            Ok(None) => break,
+            Err(_) => return None,
+        }
+    }
+    Some(bytes)
+}
+
+/// Extracts a user-facing message: JSON `error.message`, otherwise JSON
+/// `message`, otherwise short plain text that is not HTML or JSON.
+fn provider_message(body: &[u8], secret: &str) -> Option<String> {
+    let text = String::from_utf8_lossy(body);
+    let text = text.trim_start_matches('\u{feff}').trim();
+    if text.is_empty() {
+        return None;
+    }
+    let raw = if text.starts_with("{") || text.starts_with("[") {
+        let value: Value = serde_json::from_str(text).ok()?;
+        let error = value.get("error");
+        let message = error
+            .and_then(|e| e.get("message"))
+            .and_then(Value::as_str)
+            .or_else(|| error.and_then(Value::as_str))
+            .or_else(|| value.get("message").and_then(Value::as_str))?;
+        message.to_owned()
+    } else {
+        let lower = text.get(..512).unwrap_or(text).to_ascii_lowercase();
+        if text.starts_with('<')
+            || lower.contains("<!doctype")
+            || lower.contains("<html")
+            || lower.contains("<body")
+        {
+            return None;
+        }
+        // Only short plain text; anything longer is not a readable message.
+        if text.chars().count() > PROVIDER_MESSAGE_CHARS * 2 {
+            return None;
+        }
+        text.to_owned()
+    };
+    let cleaned = clean_message(&raw);
+    let redacted = redact_secrets(&cleaned, secret);
+    let redacted = redacted.trim();
+    if redacted.is_empty() {
+        return None;
+    }
+    let mut chars = redacted.chars();
+    let mut out: String = chars.by_ref().take(PROVIDER_MESSAGE_CHARS).collect();
+    if chars.next().is_some() {
+        out.push('…');
+    }
+    Some(out)
+}
+
+/// Keeps one readable paragraph: control characters and the marker become
+/// spaces, runs of whitespace collapse.
+fn clean_message(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_control() || c == PROVIDER_MARK || c == '\u{200b}' {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn redact_secrets(text: &str, secret: &str) -> String {
+    use regex::Regex;
+    use std::sync::LazyLock;
+    static PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+        [
+            // Authorization values: "Bearer xxx", "Basic xxx".
+            r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{4,}",
+            // Prefixed API keys such as sk-..., sk-proj-..., xai-...
+            r"\b(sk|xai|rk|pk|ghp|gho|ghu|ghs|github_pat|glpat|AIza)[-_][A-Za-z0-9_-]{6,}",
+            // key=value / "key": "value" credentials.
+            r"(?i)\b(api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization|x-api-key|x-goog-api-key)[\x22\x27]?\s*[:=]\s*[\x22\x27]?\S{4,}",
+            // JSON web tokens.
+            r"\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(\.[A-Za-z0-9_-]*)?",
+        ]
+        .iter()
+        .map(|p| Regex::new(p).expect("redaction pattern"))
+        .collect()
+    });
+    let mut out = text.to_owned();
+    let secret = secret.trim();
+    if secret.len() >= 4 {
+        out = out.replace(secret, "***");
+    }
+    for pattern in PATTERNS.iter() {
+        out = pattern
+            .replace_all(&out, |caps: &regex::Captures| {
+                // Keep the credential label so the message stays readable.
+                match caps.get(1) {
+                    Some(label)
+                        if !matches!(
+                            label.as_str(),
+                            "sk" | "xai"
+                                | "rk"
+                                | "pk"
+                                | "ghp"
+                                | "gho"
+                                | "ghu"
+                                | "ghs"
+                                | "github_pat"
+                                | "glpat"
+                                | "AIza"
+                        ) =>
+                    {
+                        let whole = caps.get(0).unwrap();
+                        let sep = whole.as_str()[label.end() - whole.start()..]
+                            .chars()
+                            .find(|c| matches!(c, ':' | '='))
+                            .map(|c| format!("{c} "))
+                            .unwrap_or_else(|| " ".into());
+                        format!("{}{sep}***", label.as_str())
+                    }
+                    _ => "***".into(),
+                }
+            })
+            .into_owned();
+    }
+    out
+}
+
+async fn read_limited(response: Response, limit: usize) -> Result<Vec<u8>> {
+    read_limited_with_secret(response, limit, "").await
+}
+
+async fn read_limited_with_secret(
+    mut response: Response,
+    limit: usize,
+    secret: &str,
+) -> Result<Vec<u8>> {
     let status = response.status();
     if !status.is_success() {
         let hint = match status.as_u16() {
@@ -227,7 +395,7 @@ async fn read_limited(mut response: Response, limit: usize) -> Result<Vec<u8>> {
             300..=399 => "请使用直达地址，不支持跳转",
             _ => "请检查供应商状态",
         };
-        bail!("HTTP {} · {hint}", status.as_u16());
+        bail!("{}", http_failure(&mut response, hint, secret).await);
     }
     ensure!(
         response.content_length().is_none_or(|n| n <= limit as u64),
@@ -400,7 +568,7 @@ impl Connection {
             loopback(&Url::parse(&self.base_url).map_err(|_| anyhow::anyhow!("服务地址无效"))?);
         let response = provider_client(local, Duration::from_secs(20))?
             .get(format!("{}/models", self.base_url))
-            .bearer_auth(self.api_key)
+            .bearer_auth(&self.api_key)
             .send()
             .await
             .map_err(|e| {
@@ -411,14 +579,16 @@ impl Connection {
                 }
             })?;
         let status = response.status().as_u16();
-        match status {
-            401 | 403 => bail!("HTTP {status} · 密钥无效或没有获取模型列表的权限"),
-            400 | 404 | 405 | 422 => {
-                bail!("HTTP {status} · 该地址不支持 /models，请检查 Base URL 或手动添加模型")
-            }
-            _ => {}
+        let hint = match status {
+            401 | 403 => Some("密钥无效或没有获取模型列表的权限"),
+            400 | 404 | 405 | 422 => Some("该地址不支持 /models，请检查 Base URL 或手动添加模型"),
+            _ => None,
+        };
+        if let Some(hint) = hint {
+            let mut response = response;
+            bail!("{}", http_failure(&mut response, hint, &self.api_key).await);
         }
-        let body = read_limited(response, 2 * 1024 * 1024).await?;
+        let body = read_limited_with_secret(response, 2 * 1024 * 1024, &self.api_key).await?;
         let list: ModelList =
             serde_json::from_slice(&body).map_err(|_| anyhow::anyhow!("模型列表返回格式不正确"))?;
         let names = super::model_names(list.data.iter().map(|item| match item {
@@ -457,7 +627,7 @@ async fn generate_with_limits(
             anyhow::anyhow!("连接失败，请检查网络和供应商设置")
         }
     })?;
-    let body = read_limited(response, max_body).await?;
+    let body = read_limited_with_secret(response, max_body, &job.provider.api_key).await?;
     let output = tokio::task::spawn_blocking(move || parse_output(&body))
         .await
         .context("响应处理中断")??;
@@ -688,20 +858,101 @@ mod tests {
         assert!(j.prepare().err().unwrap().to_string().contains("提示词"));
     }
 
-    #[test]
-    fn failed_response_does_not_expose_remote_message() {
+    fn failed_response(status: u16, body: impl Into<Vec<u8>>) -> String {
+        failed_response_with_key(status, body, "")
+    }
+    fn failed_response_with_key(status: u16, body: impl Into<Vec<u8>>, key: &str) -> String {
         let response = reqwest::Response::from(
             http::Response::builder()
-                .status(400)
-                .body("remote text")
+                .status(status)
+                .body(body.into())
                 .unwrap(),
         );
         let runtime = tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap();
-        let err = runtime.block_on(read_limited(response, 1024)).unwrap_err();
-        assert!(err.to_string().starts_with("HTTP 400"));
-        assert!(!err.to_string().contains("remote text"));
+        runtime
+            .block_on(read_limited_with_secret(response, 1024, key))
+            .unwrap_err()
+            .to_string()
+    }
+    const POLICY: &str =
+        "非常抱歉，该提示可能违反了我们的内容政策。如果你认为此判断有误，请重试或修改提示词。";
+    const GENERIC_400: &str = "HTTP 400 · 请检查尺寸、输入图片、模型与可选参数";
+
+    #[test]
+    fn failed_response_shows_provider_error_message() {
+        let body =
+            serde_json::json!({"error": {"message": POLICY, "type": "invalid_request_error"}})
+                .to_string();
+        let err = failed_response(400, body);
+        assert_eq!(
+            err,
+            format!("HTTP 400 · {}{POLICY}", crate::provider::PROVIDER_MARK)
+        );
+        let ui = crate::i18n::Language::Zh.text();
+        assert_eq!(
+            format!("失败 · {}", ui.message(&err)),
+            format!("失败 · HTTP 400 · {POLICY}")
+        );
+        // A top-level "message" is used when there is no error.message.
+        let err = failed_response(400, r#"{"message":"model not found"}"#);
+        assert!(err.ends_with("model not found"), "{err}");
+        // Short plain text that is not HTML is shown too.
+        let err = failed_response(400, "remote text");
+        assert!(err.ends_with("remote text"), "{err}");
+    }
+
+    #[test]
+    fn missing_or_unusable_error_body_keeps_generic_hint() {
+        for body in [
+            "",
+            "   \n ",
+            "<html><body>502 Bad Gateway</body></html>",
+            r#"{"error":{"code":"bad"}}"#,
+            r#"{"error":{"message":""}}"#,
+            r#"{"error": truncated"#,
+        ] {
+            assert_eq!(failed_response(400, body), GENERIC_400, "{body:?}");
+        }
+        let long = "x".repeat(2000);
+        assert_eq!(failed_response(400, long), GENERIC_400);
+        assert_eq!(failed_response(429, ""), "HTTP 429 · 供应商限流或余额不足");
+    }
+
+    #[test]
+    fn error_body_read_is_bounded() {
+        // A message beyond the read limit is not loaded, so the generic hint stays.
+        let body = format!("{{\"message\":\"{}\"}}", "a".repeat(64 * 1024));
+        assert_eq!(failed_response(400, body), GENERIC_400);
+        // A long but bounded message is shortened for display.
+        let body = serde_json::json!({"error": {"message": "很长".repeat(200)}}).to_string();
+        let err = failed_response(400, body);
+        assert!(err.ends_with('…'));
+        assert!(err.chars().count() < 330);
+    }
+
+    #[test]
+    fn secrets_in_provider_message_are_redacted() {
+        let key = "custom-key-value-123";
+        let body = serde_json::json!({"error": {"message": format!(
+            "bad key {key}; Authorization: Bearer abcdef123456; sk-proj-ABCDEF123456; api_key=zzzz9999; plain sk-TESTKEY0987"
+        )}})
+        .to_string();
+        let err = failed_response_with_key(401, body, key);
+        for leaked in [
+            key,
+            "abcdef123456",
+            "ABCDEF123456",
+            "zzzz9999",
+            "TESTKEY0987",
+        ] {
+            assert!(!err.contains(leaked), "{err}");
+        }
+        assert!(err.contains("***"), "{err}");
+        assert!(err.starts_with("HTTP 401 · "), "{err}");
+        let shown = crate::i18n::Language::Zh.text().message(&err);
+        assert!(!shown.contains(key) && !shown.contains("abcdef123456"));
     }
 }
 

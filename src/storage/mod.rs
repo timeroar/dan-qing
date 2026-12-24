@@ -80,6 +80,10 @@ impl Store {
             notice: Default::default(),
         }
     }
+    pub fn config_dir(&self) -> &Path {
+        &self.config
+    }
+
     pub fn local() -> Result<Self> {
         let config = dirs::config_dir()
             .context("无法定位用户配置目录")?

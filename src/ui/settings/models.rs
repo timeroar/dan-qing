@@ -205,7 +205,8 @@ impl Editor {
                 section = section.child(self.model_list(List::Available, cx));
             }
             Catalog::Failed(message) => {
-                section = section.child(small(ui.message(message)).text_color(rgb(WARNING)));
+                section =
+                    section.child(small(ui.message(message)).w_full().text_color(rgb(WARNING)));
             }
             _ => {}
         }

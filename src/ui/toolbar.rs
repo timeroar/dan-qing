@@ -202,15 +202,38 @@ impl Studio {
                         let mut styles = row().gap(px(4.));
                         for i in 0..STYLES.len() {
                             let name = ui.style(i);
-                            styles = styles.child(chip(
-                                ("style", i),
-                                name,
-                                self.style == i,
-                                cx,
-                                move |s, _, _| s.style = i,
-                            ));
+                            let detail = format!("{} · {}", name, ui.style_detail(i));
+                            styles = styles.child(
+                                chip(
+                                    ("style", i),
+                                    name,
+                                    self.style == i,
+                                    cx,
+                                    move |s, _, _| s.style = i,
+                                )
+                                .tooltip(move |w, cx| {
+                                    gpui_kit::component::tooltip::Tooltip::new(detail.clone())
+                                        .build(w, cx)
+                                }),
+                            );
                         }
+                        let chosen = self.style.min(STYLES.len() - 1);
                         bar.child(slide_bar("style-list", &self.style_scroll, styles, cx))
+                            .child(
+                                row()
+                                    .gap(px(6.))
+                                    .min_w_0()
+                                    .child(
+                                        small(ui.style(chosen))
+                                            .flex_shrink_0()
+                                            .text_color(rgb(ACCENT)),
+                                    )
+                                    .child(
+                                        small(ui.style_detail(chosen))
+                                            .min_w_0()
+                                            .text_color(rgb(MUTED)),
+                                    ),
+                            )
                             .child(Input::new(&self.detail).small())
                     }
                     Tool::Similar | Tool::Redraw => bar.child(

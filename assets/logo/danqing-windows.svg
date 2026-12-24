@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128"
+     role="img" aria-label="丹青 · 回锋 · 应用图标">
+  <defs>
+    <linearGradient id="ground2" x1="0%" y1="0%" x2="35%" y2="100%">
+      <stop offset="0" stop-color="#E4472B"/>
+      <stop offset="1" stop-color="#AD201D"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="126" height="126" rx="29"
+        fill="url(#ground2)" stroke="#D43B28" stroke-width="2"/>
+  <g transform="translate(64 64) scale(0.925) translate(-64 -64)">
+    <path fill="#FFF6E4" d="M11 24
+      Q30 12 56 12
+      C97 12 121 44 109 84
+      L91 66 C93 33 62 19 14 42
+      Q15 34 11 24 Z"/>
+    <path fill="#FFF6E4" d="M18 49 L38 40
+      C38 51 38 77 35 92
+      Q50 96 63 91 L80 108
+      C59 116 33 116 12 106
+      Q19 85 18 49 Z"/>
+    <path fill="#FFD082" fill-rule="evenodd" d="M45 43
+      C58 53 77 43 83 68 L68 83
+      C44 79 56 57 45 43 Z
+      M56 55 C63 60 61 69 72 76
+      C61 74 60 67 56 55 Z"/>
+    <path fill="#FFD082" d="M73 89 L89 73 L113 102
+      C120 110 110 120 102 113 Z"/>
+  </g>
+</svg>

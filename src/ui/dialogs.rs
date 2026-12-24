@@ -62,6 +62,7 @@ pub(super) fn save(
     cx: &mut App,
 ) -> impl Future<Output = Result<Option<PathBuf>>> + use<> {
     let ui = tr(cx);
+    let name = shadewisp::i18n::export_file_name(ui.export_file);
     let parent = parent(window);
     async move {
         let request = SelectedFiles::save_file()
@@ -69,7 +70,7 @@ pub(super) fn save(
             .modal(true)
             .title(ui.export_image)
             .accept_label(ui.export)
-            .current_name(ui.export_file)
+            .current_name(name.as_str())
             .current_folder(folder)?
             .send()
             .await?;
@@ -97,6 +98,7 @@ pub(super) fn save(
     folder: PathBuf,
     cx: &mut App,
 ) -> impl Future<Output = Result<Option<PathBuf>>> + use<> {
-    let picker = cx.prompt_for_new_path(&folder, Some(tr(cx).export_file));
+    let name = shadewisp::i18n::export_file_name(tr(cx).export_file);
+    let picker = cx.prompt_for_new_path(&folder, Some(&name));
     async move { picker.await? }
 }

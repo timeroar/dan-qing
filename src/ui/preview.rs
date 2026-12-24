@@ -164,6 +164,7 @@ impl Studio {
                 cx,
                 |s, _, cx| s.rotate_preview(cx),
             ))
+            .children(self.preview_compare_chip(id, cx))
             .child(chip(
                 "download-preview",
                 ui.download,
@@ -177,6 +178,9 @@ impl Studio {
                 }
                 s.message.clear()
             }));
+        if let Some(view) = self.preview_compare(id, cx) {
+            return col().size_full().child(bar).child(view);
+        }
         col().size_full().child(bar).child(
             div()
                 .id("preview-area")

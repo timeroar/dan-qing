@@ -44,6 +44,14 @@ pub(super) struct View {
     mask: Option<(CacheKey, Arc<RenderImage>)>,
     preparing: Option<CacheKey>,
     selecting: Option<CacheKey>,
+    /// Right-click menu bound to the layer that was under the pointer.
+    pub menu: Option<CanvasMenu>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct CanvasMenu {
+    pub layer: Uuid,
+    pub position: Point<Pixels>,
 }
 
 impl Default for View {
@@ -57,6 +65,7 @@ impl Default for View {
             mask: None,
             preparing: None,
             selecting: None,
+            menu: None,
         }
     }
 }
@@ -249,7 +258,10 @@ impl Studio {
         .detach()
     }
 
-    fn pointer_down(&mut self, ev: &MouseDownEvent, w: &Window, cx: &mut Context<Self>) {
+    fn pointer_down(&mut self, ev: &MouseDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        // A left press anywhere on the canvas dismisses the right-click menu.
+        self.view.menu = None;
+        focus_canvas(self, w, cx);
         let pos = xy(ev.position);
         let selected = self.session().selected;
         let zoom = self.scale(w);
@@ -332,6 +344,116 @@ impl Studio {
         };
         self.view.drag = Some(Drag { motion, pos, zoom });
         cx.notify()
+    }
+
+    fn hit_layer(&self, pos: [f32; 2]) -> Option<Uuid> {
+        let selected = self.session().selected;
+        self.view
+            .hits
+            .borrow()
+            .iter()
+            .rev()
+            .find(|(id, r)| {
+                (self.view.pointer == Pointer::Select || Some(*id) == selected)
+                    && r.source(pos, [1, 1]).is_some()
+            })
+            .map(|(id, _)| *id)
+    }
+
+    /// Right-click on an image selects it and opens the layer menu bound to it.
+    /// Right-click on empty canvas only closes an open menu.
+    fn context_down(&mut self, ev: &MouseDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        self.view.drag = None;
+        let hit = self.hit_layer(xy(ev.position));
+        self.view.menu = hit.map(|layer| CanvasMenu {
+            layer,
+            position: ev.position,
+        });
+        if let Some(id) = hit {
+            if self.session().selected != Some(id) {
+                let zoom = self.scale(w);
+                self.work.current_mut().select(Some(id));
+                self.view.zoom = (self.view.zoom * zoom / self.scale(w)).clamp(0.1, 12.);
+            }
+            focus_canvas(self, w, cx);
+        }
+        cx.notify()
+    }
+
+    pub(super) fn close_canvas_menu(&mut self) -> bool {
+        self.view.menu.take().is_some()
+    }
+
+    fn canvas_menu(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let menu = self.view.menu?;
+        // The bound layer may have been removed meanwhile.
+        let layer = menu.layer;
+        if !self.session().layers.iter().any(|l| l.id == layer) {
+            return None;
+        }
+        let ui = tr(cx);
+        let item = |id: &'static str, label: &'static str, danger: bool| {
+            click(id, cx, |_, _, _| {})
+                .h(px(28.))
+                .px(px(10.))
+                .rounded(px(6.))
+                .text_size(px(12.))
+                .text_color(rgb(if danger { WARNING } else { TEXT }))
+                .child(label)
+        };
+        let panel = col()
+            .id("canvas-menu")
+            .occlude()
+            .min_w(px(140.))
+            .p(px(4.))
+            .gap(px(2.))
+            .bg(rgb(PANEL))
+            .border_1()
+            .border_color(rgb(LINE))
+            .rounded(px(8.))
+            .shadow_lg()
+            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                item("canvas-menu-copy", ui.copy_image, false).on_click(cx.listener(
+                    move |s, _, _, cx| {
+                        cx.stop_propagation();
+                        s.view.menu = None;
+                        s.copy_layer_image(layer, cx);
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(
+                item("canvas-menu-export", ui.save_image_as, false).on_click(cx.listener(
+                    move |s, _, w, cx| {
+                        cx.stop_propagation();
+                        s.view.menu = None;
+                        s.export_layer(layer, w, cx);
+                        cx.notify();
+                    },
+                )),
+            )
+            .child(rule())
+            .child(
+                item("canvas-menu-delete", ui.delete, true).on_click(cx.listener(
+                    move |s, _, _, cx| {
+                        cx.stop_propagation();
+                        s.view.menu = None;
+                        s.delete_layer(layer);
+                        cx.notify();
+                    },
+                )),
+            );
+        Some(
+            deferred(
+                anchored()
+                    .position(menu.position)
+                    .snap_to_window_with_margin(px(8.))
+                    .child(panel),
+            )
+            .with_priority(1),
+        )
     }
 
     fn pointer_move(&mut self, ev: &MouseMoveEvent, cx: &mut Context<Self>) {
@@ -561,6 +683,10 @@ impl Studio {
                 MouseButton::Left,
                 cx.listener(|s, e, w, cx| s.pointer_down(e, w, cx)),
             )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|s, e, w, cx| s.context_down(e, w, cx)),
+            )
             .on_mouse_move(cx.listener(|s, e, _, cx| s.pointer_move(e, cx)))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::pointer_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::pointer_up))
@@ -774,9 +900,19 @@ impl Studio {
         col()
             .flex_1()
             .min_h_0()
+            .relative()
+            .children(self.canvas_menu(cx))
             .child(self.ai_toolbar(window, cx))
             .child(actions)
             .child(stage)
             .child(footer)
+    }
+}
+
+/// Give the studio surface keyboard focus after a canvas press, so Del reaches
+/// it. A text input that had focus loses it, as when clicking away from a field.
+fn focus_canvas(s: &Studio, w: &mut Window, cx: &mut App) {
+    if !s.text_focus.is_focused(w) {
+        w.focus(&s.text_focus, cx);
     }
 }

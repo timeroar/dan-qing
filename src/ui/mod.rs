@@ -2,6 +2,7 @@ mod actions;
 mod art;
 mod canvas;
 mod chat;
+mod compare;
 mod controls;
 mod dialogs;
 mod popover;
@@ -10,6 +11,7 @@ mod settings;
 mod sidebar;
 pub(crate) mod theme;
 mod toolbar;
+mod update;
 use crate::diagnostics;
 use shadewisp::i18n::{Language, Text};
 
@@ -17,10 +19,12 @@ use theme::*;
 
 use crate::{
     image::{self, Picture},
+    protocol::{self, ImportRequest},
     provider::{self, Draft, Job, Kind, Provider, Providers},
     storage::{Session, Status, Store, Ticket, Workspace},
     tools::Tool,
 };
+use std::sync::{Arc, Mutex};
 use anyhow::{Context as _, Result, ensure};
 use canvas::{Pointer, View};
 use controls::*;
@@ -85,12 +89,23 @@ pub(crate) fn workspace(
     work: Workspace,
     providers: Providers,
     runtime: Runtime,
+    inbound_urls: Arc<Mutex<Vec<String>>>,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<Desk> {
     let demo = cx.new(|cx| popover::Demo::new(window, cx));
-    let studio =
-        cx.new(|cx| Studio::new(store, work, providers, runtime, demo.clone(), window, cx));
+    let studio = cx.new(|cx| {
+        Studio::new(
+            store,
+            work,
+            providers,
+            runtime,
+            inbound_urls,
+            demo.clone(),
+            window,
+            cx,
+        )
+    });
     cx.new(|_| Desk { studio, demo })
 }
 
@@ -117,6 +132,9 @@ impl Render for Desk {
 
 struct Studio {
     tool_buttons: popover::Buttons,
+    /// Focused when selectable read-only text is pressed, so Ctrl/Cmd+C reaches
+    /// the window root even when no input had focus.
+    text_focus: FocusHandle,
     store: Store,
     work: Workspace,
     providers: Providers,
@@ -137,11 +155,15 @@ struct Studio {
     tolerance: Entity<SliderState>,
     brush: Entity<SliderState>,
     chat_scroll: ScrollHandle,
+    compare: Option<compare::Compare>,
     more_tools: bool,
     style_scroll: ScrollHandle,
     preview: Option<preview::Preview>,
     collaging: HashSet<Uuid>,
     confirm: Option<Deletion>,
+    pending_import: Option<ImportRequest>,
+    inbound_urls: Arc<Mutex<Vec<String>>>,
+    protocol_poll: Option<Task<()>>,
     current_only: bool,
     library_page: usize,
     view: View,
@@ -149,6 +171,9 @@ struct Studio {
     pending: HashMap<Uuid, Pending>,
     message: String,
     autosave: Option<Task<()>>,
+    update: update::UpdateState,
+    update_hidden: Option<semver::Version>,
+    update_platform: shadewisp::update::Platform,
 }
 
 impl Studio {
@@ -157,11 +182,13 @@ impl Studio {
         work: Workspace,
         providers: Providers,
         runtime: Runtime,
+        inbound_urls: Arc<Mutex<Vec<String>>>,
         demo: Entity<popover::Demo>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let message = store.notice().unwrap_or_default().to_owned();
+        let text_focus = cx.focus_handle();
         let draft = &work.current().draft;
         let ui = tr(cx);
         let prompt = cx.new(|cx| {
@@ -213,8 +240,9 @@ impl Studio {
         let brush = slider(2., 240., 44.);
         let chat_scroll = ScrollHandle::new();
         chat_scroll.scroll_to_bottom();
-        Self {
+        let mut this = Self {
             tool_buttons: popover::Buttons::new(demo, window, cx),
+            text_focus,
             work,
             store,
             providers,
@@ -236,19 +264,159 @@ impl Studio {
             tolerance,
             brush,
             chat_scroll,
+            compare: None,
             more_tools: false,
             style_scroll: ScrollHandle::new(),
             preview: None,
             collaging: HashSet::new(),
             confirm: None,
+            pending_import: None,
+            inbound_urls,
+            protocol_poll: None,
             current_only: false,
             library_page: 0,
             page: Page::Canvas,
             pending: HashMap::new(),
             message,
             autosave: None,
+            update: update::UpdateState::Idle,
+            update_hidden: None,
+            update_platform: shadewisp::update::Platform::detect(),
+        };
+        this.drain_protocol_urls();
+        this.start_update_check(false, cx);
+        this.start_protocol_poll(cx);
+        this
+    }
+
+    fn drain_protocol_urls(&mut self) {
+        let mut queued = Vec::new();
+        if let Ok(mut guard) = self.inbound_urls.lock() {
+            queued.append(&mut *guard);
+        }
+        if let Some(url) = protocol::take_pending_url(self.store.config_dir()) {
+            queued.push(url);
+        }
+        for url in queued {
+            self.queue_protocol_url(&url);
         }
     }
+
+    fn start_protocol_poll(&mut self, cx: &mut Context<Self>) {
+        self.protocol_poll = Some(cx.spawn(async |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(750))
+                    .await;
+                if this
+                    .update(cx, |s, cx| {
+                        s.drain_protocol_urls();
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }));
+    }
+
+    fn queue_protocol_url(&mut self, url: &str) {
+        match protocol::parse_import_url(url) {
+            Ok(request) => {
+                self.pending_import = Some(request);
+                self.message.clear();
+            }
+            Err(_) => {
+                self.message = "协议地址无效，未写入任何配置".into();
+            }
+        }
+    }
+
+    fn confirm_protocol_import(&mut self, accept: bool) {
+        let Some(request) = self.pending_import.take() else {
+            return;
+        };
+        match protocol::apply_import(&mut self.providers, request, accept) {
+            Ok(true) => {
+                if let Err(e) = self.store.save_providers(&self.providers) {
+                    diagnostics::report("供应商配置保存失败，请检查目录权限", &e);
+                    self.message = "无法写入用户配置目录".into();
+                    return;
+                }
+                self.message = "已导入供应商配置".into();
+            }
+            Ok(false) => {}
+            Err(e) => {
+                self.message = e.to_string();
+            }
+        }
+    }
+
+    fn import_dialog(&self, cx: &Context<Self>) -> Div {
+        let ui = tr(cx);
+        let Some(request) = &self.pending_import else {
+            return div();
+        };
+        let masked = protocol::mask_api_key(&request.api_key);
+        let kind = ui.kind(request.kind);
+        let name = request.name.clone();
+        let base = request.base_url.clone();
+        let model = request.model.clone();
+        let name_line = format!("{}: {}", ui.name, name);
+        let kind_line = format!("{}: {}", ui.import_kind, kind);
+        let base_line = format!("{}: {}", ui.base_url, base);
+        let model_line = format!("{}: {}", ui.import_model, model);
+        let key_line = format!("{}: {}", ui.import_masked_key, masked);
+        div()
+            .absolute()
+            .inset_0()
+            .occlude()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(rgba(0x101116cc))
+            .child(
+                col()
+                    .w(px(460.))
+                    .gap(px(12.))
+                    .p(px(20.))
+                    .rounded(px(12.))
+                    .border_1()
+                    .border_color(rgb(LINE))
+                    .bg(rgb(PANEL))
+                    .child(title(ui.import_provider_title))
+                    .child(small(ui.import_provider_body))
+                    .child(small(name_line))
+                    .child(small(kind_line))
+                    .child(small(base_line))
+                    .child(small(model_line))
+                    .child(small(key_line))
+                    .child(
+                        row()
+                            .gap(px(10.))
+                            .justify_end()
+                            .child(
+                                Button::new("protocol-import-cancel")
+                                    .label(ui.import_provider_cancel)
+                                    .on_click(cx.listener(|s, _, _, cx| {
+                                        s.confirm_protocol_import(false);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new("protocol-import-confirm")
+                                    .primary()
+                                    .label(ui.import_provider_confirm)
+                                    .on_click(cx.listener(|s, _, _, cx| {
+                                        s.confirm_protocol_import(true);
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
+            )
+    }
+
     fn session(&self) -> &Session {
         self.work.current()
     }
@@ -453,17 +621,76 @@ impl Studio {
     }
 }
 
+impl Studio {
+    /// True when a text field has keyboard focus, so Del/Backspace edit text.
+    fn typing(&self, window: &Window, cx: &App) -> bool {
+        let inputs = [
+            Some(self.prompt.read(cx).focus_handle(cx)),
+            Some(self.custom.read(cx).focus_handle(cx)),
+            self.name.as_ref().map(|n| n.read(cx).focus_handle(cx)),
+            Some(self.original.read(cx).focus_handle(cx)),
+            Some(self.detail.read(cx).focus_handle(cx)),
+        ];
+        inputs
+            .into_iter()
+            .flatten()
+            .any(|focus| focus.is_focused(window))
+    }
+
+    /// Esc closes the canvas menu; Del/Backspace remove the selected layer
+    /// unless the user is typing in a text field.
+    fn canvas_key(&mut self, e: &KeyDownEvent, window: &Window, cx: &mut Context<Self>) {
+        let key = e.keystroke.key.as_str();
+        if key == "escape" {
+            if self.close_canvas_menu() {
+                cx.notify();
+            }
+            return;
+        }
+        if !matches!(key, "delete" | "backspace")
+            || e.keystroke.modifiers.modified()
+            || self.page != Page::Canvas
+            || self.preview.is_some()
+            || self.confirm.is_some()
+            || self.pending_import.is_some()
+            || self.typing(window, cx)
+        {
+            return;
+        }
+        self.view.menu = None;
+        if let Some(id) = self.session().selected {
+            self.delete_layer(id);
+            cx.stop_propagation();
+            cx.notify();
+        }
+    }
+}
+
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = tr(cx);
         let root = col()
+            .track_focus(&self.text_focus)
+            .on_key_down(cx.listener(|s, e: &KeyDownEvent, w, cx| s.canvas_key(e, w, cx)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|s, _, _, cx| {
+                    // Presses elsewhere bubble here unless the menu stopped them.
+                    if s.close_canvas_menu() {
+                        cx.notify();
+                    }
+                }),
+            )
             .size_full()
             .overflow_hidden()
             .bg(rgb(BG))
             .text_color(rgb(TEXT))
-            .text_size(px(13.));
+            .text_size(px(13.))
+            .relative();
         if self.page == Page::Settings {
-            return root.child(self.settings(window, cx));
+            return root
+                .child(self.settings(window, cx))
+                .children(self.update_overlays(cx));
         }
         if self.preview.is_some() {
             return root.child(self.preview_panel(window, cx));
@@ -491,8 +718,9 @@ impl Render for Studio {
                                     .bg(rgb(BLUSH))
                                     .child(icon(I::CircleAlert, 15., WARNING))
                                     .child(
-                                        label(ui.message(&self.message))
+                                        selectable("status-message", ui.message(&self.message), cx)
                                             .flex_1()
+                                            .min_w_0()
                                             .text_color(rgb(WARNING)),
                                     )
                                     .child(icon_button(
@@ -507,5 +735,7 @@ impl Render for Studio {
                 )
                 .child(self.chat(cx)),
         )
+        .child(self.import_dialog(cx))
+        .children(self.update_overlays(cx))
     }
 }

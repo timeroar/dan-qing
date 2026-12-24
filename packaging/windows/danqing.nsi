@@ -149,6 +149,12 @@ Section "DanQing" SecApp
   WriteRegDWORD HKLM "${ARP}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKLM "${ARP}" "EstimatedSize" $0
+
+  ; Custom URL protocol for relay import (trdanqing://)
+  WriteRegStr HKLM "Software\Classes\trdanqing" "" "URL:DanQing Protocol"
+  WriteRegStr HKLM "Software\Classes\trdanqing" "URL Protocol" ""
+  WriteRegStr HKLM "Software\Classes\trdanqing\DefaultIcon" "" "$INSTDIR\danqing.exe,0"
+  WriteRegStr HKLM "Software\Classes\trdanqing\shell\open\command" "" '"$INSTDIR\danqing.exe" "%1"'
 SectionEnd
 
 Section -PostDesktop
@@ -183,4 +189,5 @@ Section "Uninstall"
   Delete "$DESKTOP\DanQing.lnk"
 
   DeleteRegKey HKLM "${ARP}"
+  DeleteRegKey HKLM "Software\Classes\trdanqing"
 SectionEnd

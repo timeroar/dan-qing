@@ -34,6 +34,27 @@ pub fn title(text: impl Into<SharedString>) -> Div {
 pub fn small(text: impl Into<SharedString>) -> Div {
     label(text).text_size(px(12.)).text_color(rgb(MUTED))
 }
+/// Read-only text the user can drag-select with the mouse and copy with
+/// Ctrl/Cmd+C. The window root already mounts the text selection layer.
+pub fn selectable(
+    id: impl Into<ElementId>,
+    text: impl Into<SharedString>,
+    cx: &Context<Studio>,
+) -> Div {
+    div()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|s, _: &MouseDownEvent, window, cx| {
+                // Nothing focused means keystrokes skip the root's key context,
+                // so Ctrl/Cmd+C would not copy the selection. Focus the studio
+                // surface instead; a focused input keeps its own focus.
+                if window.focused(cx).is_none() {
+                    window.focus(&s.text_focus, cx);
+                }
+            }),
+        )
+        .child(gpui_kit::base::SelectableText::new(id, text))
+}
 pub fn spacer() -> Div {
     div().flex_1()
 }

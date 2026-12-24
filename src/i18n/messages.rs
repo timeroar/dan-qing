@@ -152,6 +152,8 @@ messages! {
     "本地目录无效" => "Invalid local folder.",
     "请选择图片库以外的目录" => "Choose a folder outside the library.",
     "已导出图片" => "Image exported.",
+    "图片已复制" => "Image copied.",
+    "无法复制图片到剪贴板" => "Could not copy the image to the clipboard.",
     "导出任务中断" => "Export interrupted.",
     "无法打开保存对话框，请检查桌面门户" => "Cannot open the save dialog. Check the desktop portal.",
     "生成任务中断" => "Generation interrupted.",
@@ -173,6 +175,26 @@ messages! {
     "获取模型列表已中断" => "Model list request interrupted.",
     "请先输入模型名" => "Enter a model name first.",
     "语言设置保存失败，请检查配置目录权限" => "Could not save the language. Check configuration folder permissions.",
+    "更新信息格式无效" => "The update information is invalid.",
+    "无法连接更新服务器" => "Could not reach the update server.",
+    "更新服务器返回错误状态" => "The update server returned an error.",
+    "读取更新信息失败" => "Could not read the update information.",
+    "更新信息过大" => "The update information is too large.",
+    "更新地址无效" => "Invalid update address.",
+    "新版本没有适用于当前系统的安装包" => "The new version has no package for this system.",
+    "新版本没有提供 SHA256SUMS.txt，无法校验" => "The new version has no SHA256SUMS.txt, so it cannot be verified.",
+    "SHA256SUMS.txt 中没有该文件的校验值" => "SHA256SUMS.txt has no checksum for this file.",
+    "SHA256SUMS.txt 格式无效" => "SHA256SUMS.txt is invalid.",
+    "无法写入下载目录" => "Cannot write to the downloads folder.",
+    "无法保存已校验的更新文件" => "Could not save the verified update file.",
+    "无法读取已下载的更新文件" => "Could not read the downloaded update file.",
+    "下载更新失败，请检查网络" => "Update download failed. Check the network.",
+    "下载更新失败，服务器返回错误状态" => "Update download failed. The server returned an error.",
+    "下载更新中断，请检查网络" => "Update download was interrupted. Check the network.",
+    "更新文件过大" => "The update file is too large.",
+    "更新文件不完整，请重试" => "The update file is incomplete. Try again.",
+    "更新文件校验失败，已删除下载的文件" => "Update checksum mismatch. The downloaded file was deleted.",
+    "无法打开文件或文件夹" => "Could not open the file or folder.",
 }
 
 impl Text {
@@ -191,6 +213,14 @@ impl Text {
                 .split_once(" · ")
                 .map(|(_, msg)| msg)
                 .unwrap_or_default();
+            // A message the provider returned itself is shown as returned.
+            // Unknown stored text without the marker still falls back below.
+            if let Some(provider) = hint.strip_prefix(crate::provider::PROVIDER_MARK) {
+                let provider = provider.trim();
+                if !provider.is_empty() {
+                    return format!("HTTP {status} · {provider}");
+                }
+            }
             let text = known(hint, self.language).unwrap_or_else(|| {
                 let fallback = match status {
                     401 | 403 => "请检查密钥和模型权限",
@@ -229,6 +259,31 @@ mod tests {
         assert_eq!(
             Language::Zh.text().message("unknown error"),
             "发生未知错误，请重试"
+        );
+    }
+
+    #[test]
+    fn provider_messages_are_shown_instead_of_generic_hints() {
+        let policy =
+            "非常抱歉，该提示可能违反了我们的内容政策。如果你认为此判断有误，请重试或修改提示词。";
+        let stored = format!("HTTP 400 · {}{policy}", crate::provider::PROVIDER_MARK);
+        for language in [Language::Zh, Language::En] {
+            assert_eq!(
+                language.text().message(&stored),
+                format!("HTTP 400 · {policy}")
+            );
+        }
+        // Without the marker, unknown text still falls back to the generic hint.
+        assert_eq!(
+            Language::Zh.text().message(&format!("HTTP 400 · {policy}")),
+            "HTTP 400 · 请检查尺寸、输入图片、模型与可选参数"
+        );
+        // Known fixed hints still translate.
+        assert_eq!(
+            Language::En
+                .text()
+                .message("HTTP 400 · 请检查尺寸、输入图片、模型与可选参数"),
+            "HTTP 400 · Check the size, input images, model and options."
         );
     }
 }
