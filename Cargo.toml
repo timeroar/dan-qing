@@ -3,8 +3,8 @@ name = "shadewisp"
 version = "0.2.0"
 edition = "2024"
 publish = false
-# Dual licensing under AGPL or a commercial license (see LICENSE, LICENSE-COMMERCIAL.md, and NOTICE).
-license = "AGPL-3.0-only"
+# Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
+license = "Apache-2.0"
 
 [[bin]]
 name = "danqing"

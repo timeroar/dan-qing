@@ -42,5 +42,5 @@ git diff --check
 ## Attribution & Licensing
 
 - Preserve accurate author attribution and retain upstream copyright and license notices for any third-party code or assets.
-- By submitting original contributions to this repository, you agree that your contributions will be licensed under the project's dual-licensing model ([AGPL-3.0-only](LICENSE) and [Commercial License](LICENSE-COMMERCIAL.md)).
+- By submitting original contributions to this repository, you agree that your contributions will be licensed under the project's license, the [Apache License, Version 2.0 (Apache-2.0)](LICENSE).
 - Do not report security vulnerabilities in public issues or pull requests; follow [SECURITY.md](SECURITY.md).

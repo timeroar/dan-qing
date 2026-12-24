@@ -2,9 +2,8 @@ DanQing (丹青)
 Copyright (c) 2026 timeroar
 https://github.com/timeroar/dan-qing
 
-DanQing's original code and original artwork are dual-licensed under the
-GNU Affero General Public License v3.0 (AGPL-3.0-only, see LICENSE) and a
-Commercial License available from timeroar (see LICENSE-COMMERCIAL.md).
+DanQing's original code and original artwork are licensed under the
+Apache License, Version 2.0 (Apache-2.0, see LICENSE).
 Third-party code, dependencies, and artwork retain their respective licenses.
 
 * GPUI, GPUI Kit, GPUI Fast, and related components (Zed Industries, Inc.
@@ -13,14 +12,13 @@ Third-party code, dependencies, and artwork retain their respective licenses.
 * Lucide and Feather icons bundled via gpui-kit-assets (Lucide Contributors
   and Cole Bemis). See licenses/Lucide.txt.
 * option-ext 0.2.0, dwrote 0.11.5, and cbindgen 0.28.0 / 0.29.4 are used as
-  unmodified crates under the Mozilla Public License 2.0 (compatible with
-  AGPL-3.0 under MPL-2.0 §3.3). See licenses/MPL-2.0.txt and THIRD_PARTY.md
+  unmodified crates under the Mozilla Public License 2.0. See licenses/MPL-2.0.txt and THIRD_PARTY.md
   for upstream source links.
 * Multi-licensed crates are used under their permissive option (for example,
   self_cell 1.3.0 under Apache-2.0 and r-efi 5.3.0 / 7.2.0 under MIT or
   Apache-2.0).
 
-Portable release archives include LICENSE, LICENSE-COMMERCIAL.md, NOTICE,
+Portable release archives include LICENSE, NOTICE,
 THIRD_PARTY.md, REBUILD.md, the locked dependency inventory in
 licenses/DEPENDENCIES.txt, collected upstream license and notice texts in
 licenses/Third-party.txt, licenses/GPUI-Apache-2.0.txt,

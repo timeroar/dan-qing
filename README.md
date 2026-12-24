@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/platform.svg" width="566" alt="DanQing v0.1.0 · Windows · macOS · Linux · Rust · GPUI Kit · AGPL-3.0"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/platform.svg" width="576" alt="DanQing v0.1.0 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
 </p>
 
 <p align="center">
@@ -102,7 +102,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 Get-FileHash -Algorithm SHA256 .\DanQing-0.1.0-windows-x64-portable.zip
 ~~~
 
-**Bundled license materials.** Every portable archive includes <code>LICENSE</code>, <code>LICENSE-COMMERCIAL.md</code>, <code>NOTICE</code>, <code>THIRD_PARTY.md</code>, <code>REBUILD.md</code>, <code>licenses/DEPENDENCIES.txt</code>, <code>licenses/Third-party.txt</code>, <code>licenses/GPUI-Apache-2.0.txt</code>, <code>licenses/Lucide.txt</code>, <code>licenses/MPL-2.0.txt</code>, and <code>licenses/mpl-sources/</code>.
+**Bundled license materials.** Every portable archive includes <code>LICENSE</code>, <code>NOTICE</code>, <code>THIRD_PARTY.md</code>, <code>REBUILD.md</code>, <code>licenses/DEPENDENCIES.txt</code>, <code>licenses/Third-party.txt</code>, <code>licenses/GPUI-Apache-2.0.txt</code>, <code>licenses/Lucide.txt</code>, <code>licenses/MPL-2.0.txt</code>, and <code>licenses/mpl-sources/</code>.
 
 ## Security & usage notes
 
@@ -155,10 +155,7 @@ cargo build --release --locked --bin danqing
 
 ## License
 
-DanQing's original code and original artwork are **dual-licensed**:
-
-- **[GNU Affero General Public License v3.0 (AGPL-3.0-only)](LICENSE)** — free for personal use and for open-source use that complies with AGPL-3.0.
-- **[Commercial License](LICENSE-COMMERCIAL.md)** — required for closed-source modifications, integration into proprietary products, or an exemption from AGPL-3.0 terms. Available from the copyright holder, <code>timeroar</code>.
+DanQing's original code and original artwork are licensed under the **[Apache License, Version 2.0 (Apache-2.0)](LICENSE)**. Copyright (c) 2026 timeroar.
 
 Third-party crates and icons, including GPUI, GPUI Kit, Lucide/Feather icons, and MPL-2.0 dependencies, retain their respective copyrights and licenses.
 
@@ -166,6 +163,6 @@ Third-party crates and icons, including GPUI, GPUI Kit, Lucide/Feather icons, an
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [NOTICE](NOTICE) · [Third-party notices](THIRD_PARTY.md) · [Rebuilding MPL-2.0 components](REBUILD.md)
 
-[LICENSE (AGPL-3.0)](LICENSE) · [Commercial licensing](LICENSE-COMMERCIAL.md)
+[LICENSE (Apache-2.0)](LICENSE)
 
 <p align="center"><a href="https://github.com/timeroar/dan-qing">timeroar / dan-qing</a> · <a href="https://github.com/timeroar/dan-qing/releases">Releases</a> · <a href="README.zh-CN.md">简体中文</a></p>

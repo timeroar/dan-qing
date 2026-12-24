@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/platform.svg" width="566" alt="丹青 v0.1.0 · Windows · macOS · Linux · Rust · GPUI Kit · AGPL-3.0"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/platform.svg" width="576" alt="丹青 v0.1.0 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
 </p>
 
 <p align="center">
@@ -102,7 +102,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 Get-FileHash -Algorithm SHA256 .\DanQing-0.1.0-windows-x64-portable.zip
 ~~~
 
-**随包附带的许可证材料**：所有平台的便携包均附带 <code>LICENSE</code>、<code>LICENSE-COMMERCIAL.md</code>、<code>NOTICE</code>、<code>THIRD_PARTY.md</code>、<code>REBUILD.md</code>、<code>licenses/DEPENDENCIES.txt</code>、<code>licenses/Third-party.txt</code>、<code>licenses/GPUI-Apache-2.0.txt</code>、<code>licenses/Lucide.txt</code>、<code>licenses/MPL-2.0.txt</code> 以及 <code>licenses/mpl-sources/</code>（含未修改的 MPL-2.0 对应源码包和校验值）。
+**随包附带的许可证材料**：所有平台的便携包均附带 <code>LICENSE</code>、<code>NOTICE</code>、<code>THIRD_PARTY.md</code>、<code>REBUILD.md</code>、<code>licenses/DEPENDENCIES.txt</code>、<code>licenses/Third-party.txt</code>、<code>licenses/GPUI-Apache-2.0.txt</code>、<code>licenses/Lucide.txt</code>、<code>licenses/MPL-2.0.txt</code> 以及 <code>licenses/mpl-sources/</code>（含未修改的 MPL-2.0 对应源码包和校验值）。
 
 ## 使用注意事项与安全
 
@@ -155,10 +155,7 @@ cargo build --release --locked --bin danqing
 
 ## 许可证
 
-丹青（DanQing）的自有代码与原创素材采用 **AGPL-3.0 + 商业双许可**：
-
-- **[GNU Affero General Public License v3.0（AGPL-3.0-only）](LICENSE)**：个人使用以及遵循 AGPL-3.0 条款的开源使用免费。
-- **[商业授权（LICENSE-COMMERCIAL.md）](LICENSE-COMMERCIAL.md)**：如需闭源修改、集成到商业产品或免除 AGPL-3.0 条款，须向版权人 <code>timeroar</code> 获取商业授权。
+丹青（DanQing）的自有代码与原创素材采用 **[Apache License 2.0（Apache-2.0）](LICENSE)** 许可证。版权所有 (c) 2026 timeroar。
 
 第三方依赖与图标资源（包括 GPUI、GPUI Kit、Lucide / Feather 图标以及 MPL-2.0 依赖）均保留各自原有版权和许可证。
 
@@ -166,6 +163,6 @@ cargo build --release --locked --bin danqing
 
 [贡献说明](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md) · [版权声明 NOTICE](NOTICE) · [第三方说明](THIRD_PARTY.md) · [MPL-2.0 组件重新构建说明](REBUILD.md)
 
-[许可证全文（AGPL-3.0）](LICENSE) · [商业授权说明](LICENSE-COMMERCIAL.md)
+[许可证全文（Apache-2.0）](LICENSE)
 
 <p align="center"><a href="https://github.com/timeroar/dan-qing">timeroar / dan-qing</a> · <a href="https://github.com/timeroar/dan-qing/releases">发布记录</a> · <a href="README.md">English</a></p>

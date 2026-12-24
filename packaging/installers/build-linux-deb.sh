@@ -123,7 +123,7 @@ Homepage: https://github.com/timeroar/dan-qing
 Description: DanQing (丹青) — open-source AI image studio
  DanQing is a desktop AI image generation and editing app built with Rust and
  GPUI. This package installs the same binary shipped in the portable release,
- plus desktop entry and icon. Dual-licensed AGPL-3.0-only / commercial.
+ plus desktop entry and icon. Licensed under the Apache License, Version 2.0.
 CONTROL
 chmod 755 "$ROOT/DEBIAN"
 chmod 644 "$ROOT/DEBIAN/control"

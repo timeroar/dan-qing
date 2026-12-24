@@ -11,7 +11,7 @@
 #
 # Bundle layout matches the v0.1.0 DMG installers:
 #   DanQing.app/Contents/Info.plist, PkgInfo, MacOS/danqing,
-#   Resources/{DanQing.icns, LICENSE, LICENSE-COMMERCIAL.md, NOTICE, THIRD_PARTY.md, REBUILD.md, licenses/}
+#   Resources/{DanQing.icns, LICENSE, NOTICE, THIRD_PARTY.md, REBUILD.md, licenses/}
 #
 # Intended for macOS (uses sips + iconutil for the icon). No signing is performed.
 set -euo pipefail
@@ -45,7 +45,7 @@ TOP="${WORK}/extract/DanQing-${VERSION}-macos-${ARCH}-portable"
 cp -p "$TOP/danqing" "$APP/Contents/MacOS/danqing"
 chmod 755 "$APP/Contents/MacOS/danqing"
 
-for f in LICENSE LICENSE-COMMERCIAL.md NOTICE THIRD_PARTY.md REBUILD.md; do
+for f in LICENSE NOTICE THIRD_PARTY.md REBUILD.md; do
   [ -f "$TOP/$f" ] || { echo "license material missing: $f" >&2; exit 1; }
   cp -p "$TOP/$f" "$APP/Contents/Resources/$f"
 done

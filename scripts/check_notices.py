@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEPS_FILE = ROOT / "licenses" / "DEPENDENCIES.txt"
 REQUIRED_FILES = [
     "LICENSE",
-    "LICENSE-COMMERCIAL.md",
     "NOTICE",
     "THIRD_PARTY.md",
     "REBUILD.md",
@@ -176,7 +175,7 @@ def stage_release(meta: dict, pkgs: list[dict], out_dir: Path, include_mpl_sourc
     lic_dir = out_dir / "licenses"
     lic_dir.mkdir(parents=True, exist_ok=True)
 
-    for rel in ("LICENSE", "LICENSE-COMMERCIAL.md", "NOTICE", "THIRD_PARTY.md", "REBUILD.md"):
+    for rel in ("LICENSE", "NOTICE", "THIRD_PARTY.md", "REBUILD.md"):
         shutil.copy2(ROOT / rel, out_dir / rel)
     for rel in (
         "licenses/DEPENDENCIES.txt",
