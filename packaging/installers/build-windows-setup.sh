@@ -77,7 +77,7 @@ nsppath() { native "$1" | sed 's|\\|/|g'; }
 winpath() { native "$1" | sed 's|/|\\|g'; }
 
 echo "Building $SETUP"
-"$MAKENSIS" -V2 \
+"$MAKENSIS" -V2 -INPUTCHARSET UTF8 \
   "-DAPP_VERSION=${VERSION}" \
   "-DAPP_VERSION_NUMERIC=${NUMERIC}" \
   "-DSETUP_PATH=$(nsppath "$SETUP")" \

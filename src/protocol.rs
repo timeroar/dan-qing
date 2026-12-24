@@ -350,9 +350,15 @@ pub fn ensure_user_protocol_handler() {
     let _ = register_user_protocol_handler();
 }
 
-fn register_user_protocol_handler() -> Result<()> {
-    let exe = std::env::current_exe()?;
+fn protocol_executable(exe: PathBuf) -> PathBuf {
+    // Windows canonicalize adds a verbatim prefix that ShellExecute rejects.
+    #[cfg(not(windows))]
     let exe = exe.canonicalize().unwrap_or(exe);
+    exe
+}
+
+fn register_user_protocol_handler() -> Result<()> {
+    let exe = protocol_executable(std::env::current_exe()?);
     let exe = exe.to_string_lossy().into_owned();
 
     #[cfg(target_os = "windows")]
@@ -445,6 +451,15 @@ mod tests {
     use std::sync::Mutex;
 
     static LOCK: Mutex<()> = Mutex::new(());
+
+    #[cfg(windows)]
+    #[test]
+    fn shell_registration_preserves_normal_windows_path() {
+        let exe = std::env::current_exe().unwrap();
+        let registered = protocol_executable(exe.clone());
+        assert_eq!(registered.as_os_str(), exe.as_os_str());
+        assert!(!registered.to_string_lossy().starts_with(r"\\?\"));
+    }
 
     #[test]
     fn parses_full_url() {

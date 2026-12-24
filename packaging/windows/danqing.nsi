@@ -37,7 +37,7 @@ InstallDir "$PROGRAMFILES64\DanQing"
 InstallDirRegKey HKLM "${ARP}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-ShowInstDetails show
+ShowInstDetails nevershow
 ShowUnInstDetails show
 
 VIProductVersion "${APP_VERSION_NUMERIC}.0"
@@ -50,19 +50,13 @@ VIAddVersionKey /LANG=0 "CompanyName" "${PUBLISHER}"
 
 !define MUI_ICON "${ICO_PATH}"
 !define MUI_UNICON "${ICO_PATH}"
-!define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\danqing.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch DanQing"
-!define MUI_FINISHPAGE_SHOWREADME ""
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "Create Desktop Shortcut"
+!include "nsDialogs.nsh"
+!include "WinMessages.nsh"
 
-!insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "${PAYLOAD}/LICENSE"
-!insertmacro MUI_PAGE_DIRECTORY
+Page custom SetupPage SetupLeave
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ProgressPage
 !insertmacro MUI_PAGE_INSTFILES
-!insertmacro MUI_PAGE_FINISH
+Page custom CompletePage CompleteLeave
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
@@ -77,9 +71,10 @@ LangString ArchMismatch ${LANG_ENGLISH} "This installer is for ${APP_ARCH} Windo
 LangString ArchMismatch ${LANG_SIMPCHINESE} "此安装包适用于 ${APP_ARCH} Windows。"
 
 Var DesireDesktopShortcut
+!include "setup-ui.nsh"
 
 Function .onInit
-  StrCpy $DesireDesktopShortcut "0"
+  StrCpy $DesireDesktopShortcut "1"
   ${If} "${APP_ARCH}" == "x64"
     ${IfNot} ${RunningX64}
       MessageBox MB_ICONSTOP "$(ArchMismatch)"
@@ -96,10 +91,6 @@ Function .onInit
   ${AndIf} ${FileExists} "$0\danqing.exe"
     StrCpy $INSTDIR $0
   ${EndIf}
-FunctionEnd
-
-Function CreateDesktopShortcut
-  StrCpy $DesireDesktopShortcut "1"
 FunctionEnd
 
 Function CheckDirectory
@@ -128,7 +119,10 @@ Section "DanQing" SecApp
   SectionIn RO
   SetShellVarContext all
   SetRegView 64
-  Call CheckDirectory
+  ${If} ${Silent}
+    Call CheckDirectory
+    Call CheckRunning
+  ${EndIf}
   SetOutPath "$INSTDIR"
   File /r "${PAYLOAD}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -155,6 +149,12 @@ Section "DanQing" SecApp
   WriteRegStr HKLM "Software\Classes\trdanqing" "URL Protocol" ""
   WriteRegStr HKLM "Software\Classes\trdanqing\DefaultIcon" "" "$INSTDIR\danqing.exe,0"
   WriteRegStr HKLM "Software\Classes\trdanqing\shell\open\command" "" '"$INSTDIR\danqing.exe" "%1"'
+  ; Repair the legacy per-user override before the first launch after upgrade.
+  ReadRegStr $0 HKCU "Software\Classes\trdanqing\shell\open\command" ""
+  StrCpy $1 $0 5
+  ${If} $1 == '"\\?\'
+    WriteRegStr HKCU "Software\Classes\trdanqing\shell\open\command" "" '"$INSTDIR\danqing.exe" "%1"'
+  ${EndIf}
 SectionEnd
 
 Section -PostDesktop

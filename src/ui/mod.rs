@@ -286,11 +286,11 @@ impl Studio {
         };
         this.drain_protocol_urls();
         this.start_update_check(false, cx);
-        this.start_protocol_poll(cx);
+        this.start_protocol_poll(window, cx);
         this
     }
 
-    fn drain_protocol_urls(&mut self) {
+    fn drain_protocol_urls(&mut self) -> bool {
         let mut queued = Vec::new();
         if let Ok(mut guard) = self.inbound_urls.lock() {
             queued.append(&mut *guard);
@@ -298,21 +298,27 @@ impl Studio {
         if let Some(url) = protocol::take_pending_url(self.store.config_dir()) {
             queued.push(url);
         }
+        if queued.is_empty() {
+            return false;
+        }
         for url in queued {
             self.queue_protocol_url(&url);
         }
+        true
     }
 
-    fn start_protocol_poll(&mut self, cx: &mut Context<Self>) {
-        self.protocol_poll = Some(cx.spawn(async |this, cx| {
+    fn start_protocol_poll(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.protocol_poll = Some(cx.spawn_in(window, async |this, cx| {
             loop {
                 cx.background_executor()
                     .timer(std::time::Duration::from_millis(750))
                     .await;
                 if this
-                    .update(cx, |s, cx| {
-                        s.drain_protocol_urls();
-                        cx.notify();
+                    .update_in(cx, |s, window, cx| {
+                        if s.drain_protocol_urls() {
+                            window.activate_window();
+                            cx.notify();
+                        }
                     })
                     .is_err()
                 {
