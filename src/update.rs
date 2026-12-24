@@ -15,7 +15,10 @@ use std::{
 };
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const LATEST_URL: &str = "https://api.github.com/repos/timeroar/dan-qing/releases/latest";
+const LATEST_URL: &str =
+    "https://github.com/timeroar/dan-qing/releases/latest/download/latest.json";
+const LEGACY_SUMS: &str =
+    "https://github.com/timeroar/dan-qing/releases/latest/download/SHA256SUMS.txt";
 const RELEASES_PAGE: &str = "https://github.com/timeroar/dan-qing/releases";
 const DOWNLOAD_PREFIX: &str = "https://github.com/timeroar/dan-qing/releases/download/";
 const SUMS: &str = "SHA256SUMS.txt";
@@ -161,7 +164,7 @@ pub fn is_newer(current: &str, latest: &Version) -> bool {
 }
 
 #[derive(serde::Deserialize)]
-struct ApiRelease {
+struct Manifest {
     tag_name: String,
     #[serde(default)]
     draft: bool,
@@ -172,11 +175,11 @@ struct ApiRelease {
     #[serde(default)]
     body: Option<String>,
     #[serde(default)]
-    assets: Vec<ApiAsset>,
+    assets: Vec<ManifestAsset>,
 }
 
 #[derive(serde::Deserialize)]
-struct ApiAsset {
+struct ManifestAsset {
     name: String,
     browser_download_url: String,
     #[serde(default)]
@@ -201,13 +204,11 @@ fn allowed_download(url: &str) -> bool {
 /// Parse the latest-release JSON. Drafts, pre-releases and pre-release tags
 /// yield `Ok(None)`.
 pub fn parse_release(body: &[u8]) -> Result<Option<Release>> {
-    let api: ApiRelease = serde_json::from_slice(body).context("更新信息格式无效")?;
+    let api: Manifest = serde_json::from_slice(body).context("更新信息格式无效")?;
     if api.draft || api.prerelease {
         return Ok(None);
     }
-    let Some(version) = parse_version(&api.tag_name) else {
-        return Ok(None);
-    };
+    let version = parse_version(&api.tag_name).context("更新信息格式无效")?;
     if !version.pre.is_empty() {
         return Ok(None);
     }
@@ -318,21 +319,24 @@ fn client(timeout: Duration) -> Result<reqwest::Client> {
         .build()?)
 }
 
-async fn get_bytes(url: &str, limit: u64, timeout: Duration) -> Result<Vec<u8>> {
+async fn get_bytes(url: &str, limit: u64, timeout: Duration) -> Result<Option<Vec<u8>>> {
     ensure!(
-        allowed_download(url)
-            || url.starts_with("https://api.github.com/")
-            || test_base().is_some_and(|b| url.starts_with(&b)),
+        allowed_download(url) || matches!(url, LATEST_URL | LEGACY_SUMS),
         "更新地址无效"
     );
-    let mut response = client(timeout)?
-        .get(url)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-        .map_err(|_| anyhow!("无法连接更新服务器"))?;
-    if !response.status().is_success() {
-        bail!("更新服务器返回错误状态");
+    let mut response = client(timeout)?.get(url).send().await.map_err(|err| {
+        if err.is_timeout() {
+            anyhow!("连接更新服务器超时")
+        } else {
+            anyhow!("无法连接更新服务器")
+        }
+    })?;
+    match response.status().as_u16() {
+        200 => {}
+        404 => return Ok(None),
+        403 => bail!("更新服务器拒绝访问"),
+        429 => bail!("更新请求过于频繁，请稍后重试"),
+        _ => bail!("更新服务器返回错误状态"),
     }
     let mut body = Vec::new();
     while let Some(chunk) = response
@@ -346,17 +350,109 @@ async fn get_bytes(url: &str, limit: u64, timeout: Duration) -> Result<Vec<u8>> 
         );
         body.extend_from_slice(&chunk);
     }
-    Ok(body)
+    Ok(Some(body))
 }
 
-/// Fetch the latest published stable release. `Ok(None)` means there is no
-/// usable stable release.
-pub async fn fetch_latest() -> Result<Option<Release>> {
-    let url = test_base()
-        .map(|base| format!("{base}/repos/timeroar/dan-qing/releases/latest"))
+const CACHE_TTL: Duration = Duration::from_secs(3600);
+
+fn parse_manifest(body: &[u8]) -> Result<Release> {
+    let release = parse_release(body)?.context("更新信息格式无效")?;
+    ensure!(
+        release.assets.iter().any(|a| a.name == SUMS)
+            && release.assets.iter().any(|a| a.name != SUMS),
+        "更新信息格式无效"
+    );
+    Ok(release)
+}
+
+/// Releases before latest.json list the version in each package filename.
+fn legacy_manifest(body: &[u8]) -> Result<Vec<u8>> {
+    let invalid = "SHA256SUMS.txt 格式无效";
+    let sums = std::str::from_utf8(body).context(invalid)?;
+    let mut names = vec![SUMS];
+    let mut version = None;
+    for line in sums.lines().filter(|line| !line.trim().is_empty()) {
+        let (hash, name) = line.split_once("  ").context(invalid)?;
+        ensure!(
+            hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()),
+            invalid
+        );
+        let raw = name
+            .strip_prefix("DanQing-")
+            .and_then(|n| n.split_once('-'))
+            .or_else(|| {
+                name.strip_prefix("danqing_")
+                    .and_then(|n| n.split_once('_'))
+            })
+            .context(invalid)?
+            .0;
+        let parsed = Version::parse(raw).context(invalid)?;
+        ensure!(version.get_or_insert(parsed).to_string() == raw, invalid);
+        names.push(name);
+    }
+    let tag = format!("v{}", version.context(invalid)?);
+    let assets: Vec<_> = names
+        .into_iter()
+        .map(|name| {
+            serde_json::json!({
+                "name": name, "browser_download_url": format!("{DOWNLOAD_PREFIX}{tag}/{name}")
+            })
+        })
+        .collect();
+    Ok(serde_json::to_vec(&serde_json::json!({
+        "tag_name": tag, "html_url": format!("{RELEASES_PAGE}/tag/{tag}"), "assets": assets
+    }))?)
+}
+
+fn cached_release(path: &Path) -> Option<Release> {
+    let metadata = fs::metadata(path).ok()?;
+    if metadata.len() > MAX_METADATA || metadata.modified().ok()?.elapsed().ok()? >= CACHE_TTL {
+        return None;
+    }
+    parse_manifest(&fs::read(path).ok()?).ok()
+}
+
+fn save_cache(path: &Path, body: &[u8]) -> Result<()> {
+    let dir = path.parent().context("更新缓存目录无效")?;
+    fs::create_dir_all(dir)?;
+    let mut temp = tempfile::NamedTempFile::new_in(dir)?;
+    temp.write_all(body)?;
+    temp.persist(path)?;
+    Ok(())
+}
+
+/// Manual checks always refresh. Never mix loopback fixtures with real releases.
+pub async fn fetch_latest(manual: bool) -> Result<Release> {
+    let base = test_base();
+    let cache = dirs::cache_dir()
+        .filter(|_| base.is_none())
+        .map(|d| d.join("danqing/latest.json"));
+    let url = base
+        .map(|base| format!("{base}/timeroar/dan-qing/releases/latest/download/latest.json"))
         .unwrap_or_else(|| LATEST_URL.to_owned());
-    let body = get_bytes(&url, MAX_METADATA, Duration::from_secs(15)).await?;
-    parse_release(&body)
+    check_manifest(&url, cache.as_deref(), manual).await
+}
+
+async fn check_manifest(url: &str, cache: Option<&Path>, manual: bool) -> Result<Release> {
+    if !manual && let Some(release) = cache.and_then(cached_release) {
+        return Ok(release);
+    }
+    let timeout = Duration::from_secs(15);
+    let body = match get_bytes(url, MAX_METADATA, timeout).await? {
+        Some(body) => body,
+        None => {
+            let sums_url = url.replace("/latest.json", "/SHA256SUMS.txt");
+            let sums = get_bytes(&sums_url, MAX_METADATA, timeout)
+                .await?
+                .context("当前发布版本缺少更新清单")?;
+            legacy_manifest(&sums)?
+        }
+    };
+    let release = parse_manifest(&body)?;
+    if let Some(path) = cache {
+        let _ = save_cache(path, &body);
+    }
+    Ok(release)
 }
 
 #[derive(Clone, Debug)]
@@ -403,7 +499,9 @@ pub async fn download_verified(release: &Release, platform: Platform) -> Result<
         .iter()
         .find(|a| a.name == SUMS)
         .ok_or_else(|| anyhow!("新版本没有提供 SHA256SUMS.txt，无法校验"))?;
-    let sums = get_bytes(&sums_asset.url, MAX_METADATA, Duration::from_secs(30)).await?;
+    let sums = get_bytes(&sums_asset.url, MAX_METADATA, Duration::from_secs(30))
+        .await?
+        .context("新版本没有提供 SHA256SUMS.txt，无法校验")?;
     let sums = String::from_utf8(sums).context("SHA256SUMS.txt 格式无效")?;
     // Refuse early when the release does not list a checksum for this file.
     ensure!(
@@ -547,6 +645,76 @@ mod tests {
         assert_eq!(parse_version("v1.2.3"), Some(v("1.2.3")));
         assert_eq!(parse_version(" 1.2.3 "), Some(v("1.2.3")));
         assert_eq!(parse_version("1.2"), None);
+    }
+
+    #[test]
+    fn manifest_requires_stable_version_packages_and_checksums() {
+        for body in [
+            stable(""),
+            stable(&asset(SUMS)),
+            stable(&asset("package.zip")),
+            br#"{"tag_name":"invalid"}"#.to_vec(),
+            b"not json".to_vec(),
+        ] {
+            assert!(parse_manifest(&body).is_err());
+        }
+    }
+
+    #[test]
+    fn startup_cache_expires_and_manual_checks_bypass_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cache/latest.json");
+        let body = stable(&format!("{},{}", asset(SUMS), asset("package.zip")));
+        save_cache(&path, &body).unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let check = |manual| runtime.block_on(check_manifest("invalid", Some(&path), manual));
+        assert_eq!(check(false).unwrap().version, v("0.2.0"));
+        assert!(check(true).is_err());
+        assert!(cached_release(&path).is_some());
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(std::time::SystemTime::now() - CACHE_TTL)
+            .unwrap();
+        assert!(check(false).is_err());
+        save_cache(&path, b"corrupt").unwrap();
+        assert!(cached_release(&path).is_none());
+    }
+
+    #[test]
+    fn legacy_sums_pin_downloads_to_one_version() {
+        let hash = "a".repeat(64);
+        let sums =
+            format!("{hash}  DanQing-0.2.1-windows-x64-setup.exe\n{hash}  danqing_0.2.1_arm64.deb");
+        let release = parse_manifest(&legacy_manifest(sums.as_bytes()).unwrap()).unwrap();
+        assert_eq!(release.version, v("0.2.1"));
+        assert_eq!(
+            release.assets[0].url,
+            format!("{DOWNLOAD_PREFIX}v0.2.1/{SUMS}")
+        );
+        assert!(legacy_manifest(sums.replacen("0.2.1", "0.2.2", 1).as_bytes()).is_err());
+        assert!(legacy_manifest(b"not a checksum").is_err());
+    }
+
+    #[test]
+    #[ignore = "requires access to GitHub Releases or a loopback fixture"]
+    fn published_manifest_has_all_packages() {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let release = runtime.block_on(fetch_latest(true)).unwrap();
+        println!(
+            "version {} assets {}",
+            release.version,
+            release.assets.len()
+        );
+        assert_eq!(release.assets.len(), 13);
+        for os in [Os::Windows, Os::MacOs, Os::Linux] {
+            for arch in [Arch::X64, Arch::Arm64] {
+                for install in [Install::Installed, Install::Portable] {
+                    assert!(select_asset(&release, Platform { os, arch, install }).is_some());
+                }
+            }
+        }
     }
 
     fn release_json(flags: &str, assets: &str) -> Vec<u8> {

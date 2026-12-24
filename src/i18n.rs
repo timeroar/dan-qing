@@ -279,7 +279,7 @@ strings! {
     check_updates: "检查更新", "Check for updates";
     checking_updates: "正在检查更新…", "Checking for updates…";
     up_to_date: "当前已是最新版本", "You are on the latest version.";
-    update_check_failed: "检查更新失败，请检查网络后重试", "Could not check for updates. Check the network and try again.";
+    update_check_failed: "检查更新失败", "Could not check for updates.";
     current_version: "当前版本", "Current version";
     update_confirm_title: "下载更新", "Download update";
     update_notes: "更新日志", "What's new";
