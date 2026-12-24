@@ -41,6 +41,8 @@ ZIP="${PORTABLE_DIR}/DanQing-${VERSION}-windows-${ARCH}-portable.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/danqing-setup.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/extract" "$OUT_DIR"
+# NSIS resolves a relative OutFile against the .nsi directory, not the current directory.
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 if command -v unzip >/dev/null 2>&1; then
   unzip -q "$ZIP" -d "$WORK/extract"
