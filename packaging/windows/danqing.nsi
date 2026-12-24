@@ -130,7 +130,7 @@ Section "DanQing" SecApp
   SetRegView 64
   Call CheckDirectory
   SetOutPath "$INSTDIR"
-  File /r "${PAYLOAD}/*.*"
+  File /r "${PAYLOAD}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\DanQing"
