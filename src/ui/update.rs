@@ -7,7 +7,7 @@ pub(super) enum UpdateState {
     Idle,
     Checking,
     UpToDate,
-    CheckFailed,
+    CheckFailed(String),
     Available(Release),
     Confirm(Release),
     Downloading(Release),
@@ -102,21 +102,24 @@ impl Studio {
         }
         let runtime = self.runtime.handle().clone();
         cx.spawn(async move |this, cx| {
-            let result = runtime.spawn(update::fetch_latest()).await;
+            let result = runtime.spawn(update::fetch_latest(manual)).await;
             let _ = this.update(cx, |s, cx| {
                 // Do not interrupt a download or a dialog the user opened.
-                if matches!(s.update, UpdateState::Downloading(_)) {
+                if !matches!(
+                    (&s.update, manual),
+                    (UpdateState::Checking, true) | (UpdateState::Idle, false)
+                ) {
                     return;
                 }
                 s.update = match result {
-                    Ok(Ok(Some(release)))
+                    Ok(Ok(release))
                         if update::is_newer(update::CURRENT_VERSION, &release.version) =>
                     {
                         UpdateState::Available(release)
                     }
                     Ok(Ok(_)) if manual => UpdateState::UpToDate,
-                    Ok(Err(_)) | Err(_) if manual => UpdateState::CheckFailed,
-                    _ if manual => UpdateState::Idle,
+                    Ok(Err(err)) if manual => UpdateState::CheckFailed(err.to_string()),
+                    Err(_) if manual => UpdateState::CheckFailed("更新检查中断".into()),
                     _ => s.update.clone(),
                 };
                 cx.notify();
@@ -191,8 +194,8 @@ impl Studio {
                 format!("{} {}", ui.current_version, update::CURRENT_VERSION),
                 row(),
             ),
-            UpdateState::CheckFailed if self.page == Page::Settings => {
-                (ui.update_check_failed.into(), String::new(), row())
+            UpdateState::CheckFailed(reason) if self.page == Page::Settings => {
+                (ui.update_check_failed.into(), ui.message(reason), row())
             }
             UpdateState::Downloading(release) => {
                 (ui.update_downloading.into(), versions(ui, release), row())
@@ -408,7 +411,7 @@ impl Studio {
         let status = match &self.update {
             UpdateState::Checking => Some(ui.checking_updates.to_owned()),
             UpdateState::UpToDate => Some(ui.up_to_date.to_owned()),
-            UpdateState::CheckFailed => Some(ui.update_check_failed.to_owned()),
+            UpdateState::CheckFailed(reason) => Some(ui.message(reason)),
             UpdateState::Available(r) => Some(format!("{} · {}", ui.update_available, r.version)),
             _ => None,
         };

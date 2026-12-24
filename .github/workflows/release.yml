@@ -265,6 +265,35 @@ jobs:
           fi
           echo "No existing release for ${TAG}; a new draft will be created."
 
+      - name: Generate release notes and static update manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          cd dist
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body > notes.md
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          page = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases"
+          sums = Path("SHA256SUMS.txt")
+          files = [Path(line.split(maxsplit=1)[1]) for line in sums.read_text().splitlines()]
+          manifest = {
+              "tag_name": tag,
+              "html_url": f"{page}/tag/{tag}",
+              "body": Path("notes.md").read_text(encoding="utf-8"),
+              "assets": [
+                  {"name": f.name, "size": f.stat().st_size,
+                   "browser_download_url": f"{page}/download/{tag}/{f.name}"}
+                  for f in [*files, sums]
+              ],
+          }
+          Path("latest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+          PY
+
       - name: Create GitHub Draft Release
         shell: bash
         env:
@@ -276,6 +305,6 @@ jobs:
           gh release create "${TAG}" \
             --repo "${{ github.repository }}" \
             --draft \
-            --generate-notes \
+            --notes-file notes.md \
             --title "DanQing ${VERSION}" \
-            DanQing-* danqing_*.deb SHA256SUMS.txt
+            DanQing-* danqing_*.deb SHA256SUMS.txt latest.json
