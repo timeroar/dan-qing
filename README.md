@@ -12,19 +12,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/platform.svg" width="576" alt="DanQing v0.1.0 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/platform.svg" width="576" alt="DanQing v0.2.2 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/download-win-en.svg" height="40" alt="Download for Windows"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-win-en.svg" height="40" alt="Download for Windows"></a>
   &nbsp;
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/download-mac-en.svg" height="40" alt="Download for macOS"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-mac-en.svg" height="40" alt="Download for macOS"></a>
   &nbsp;
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.1.0"><img src="docs/readme/download-linux-en.svg" height="40" alt="Download for Linux"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-linux-en.svg" height="40" alt="Download for Linux"></a>
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#security--usage-notes">Security</a> · <a href="#build-from-source">Build</a> · <a href="#license">License</a> · <a href="#docs">Docs</a>
+  <a href="https://danqing.timeroar.com/en/">Website</a> · <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#security--usage-notes">Security</a> · <a href="#build-from-source">Build</a> · <a href="#license">License</a> · <a href="#docs">Docs</a>
 </p>
 
 <p align="center">
@@ -73,22 +73,22 @@ Also included:
 
 ## Download
 
-Portable packages for [v0.1.0](https://github.com/timeroar/dan-qing/releases/tag/v0.1.0) are published on the [GitHub Releases](https://github.com/timeroar/dan-qing/releases) page. Pick the package for your system:
+Portable packages for [v0.2.2](https://github.com/timeroar/dan-qing/releases/tag/v0.2.2) are published on the [GitHub Releases](https://github.com/timeroar/dan-qing/releases) page. Pick the package for your system:
 
 | Platform | Architecture | Package | Executable |
 | --- | --- | --- | --- |
-| Windows | x64 | [DanQing-0.1.0-windows-x64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-windows-x64-portable.zip) | <code>danqing.exe</code> |
-| Windows | ARM64 | [DanQing-0.1.0-windows-arm64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-windows-arm64-portable.zip) | <code>danqing.exe</code> |
-| macOS | Apple Silicon (arm64) | [DanQing-0.1.0-macos-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-macos-arm64-portable.tar.gz) | <code>danqing</code> |
-| macOS | Intel (x64) | [DanQing-0.1.0-macos-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-macos-x64-portable.tar.gz) | <code>danqing</code> |
-| Linux | x64 | [DanQing-0.1.0-linux-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-linux-x64-portable.tar.gz) | <code>danqing</code> |
-| Linux | ARM64 | [DanQing-0.1.0-linux-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/DanQing-0.1.0-linux-arm64-portable.tar.gz) | <code>danqing</code> |
+| Windows | x64 | [DanQing-0.2.2-windows-x64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-windows-x64-portable.zip) | <code>danqing.exe</code> |
+| Windows | ARM64 | [DanQing-0.2.2-windows-arm64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-windows-arm64-portable.zip) | <code>danqing.exe</code> |
+| macOS | Apple Silicon (arm64) | [DanQing-0.2.2-macos-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-macos-arm64-portable.tar.gz) | <code>danqing</code> |
+| macOS | Intel (x64) | [DanQing-0.2.2-macos-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-macos-x64-portable.tar.gz) | <code>danqing</code> |
+| Linux | x64 | [DanQing-0.2.2-linux-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-linux-x64-portable.tar.gz) | <code>danqing</code> |
+| Linux | ARM64 | [DanQing-0.2.2-linux-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-linux-arm64-portable.tar.gz) | <code>danqing</code> |
 
 Extract the archive to any writable folder and run <code>danqing</code> (<code>danqing.exe</code> on Windows). No installer is required.
 
 **Signing.** The portable packages are currently **unsigned** (not code-signed or notarized). If Windows SmartScreen or macOS Gatekeeper warns you, verify the checksum before deciding whether to allow the app to run.
 
-**Checksums.** Every release includes [SHA256SUMS.txt](https://github.com/timeroar/dan-qing/releases/download/v0.1.0/SHA256SUMS.txt). Verify your download before running it:
+**Checksums.** Every release includes [SHA256SUMS.txt](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/SHA256SUMS.txt). Verify your download before running it:
 
 ~~~bash
 # Linux / macOS
@@ -99,7 +99,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 
 ~~~powershell
 # Windows PowerShell
-Get-FileHash -Algorithm SHA256 .\DanQing-0.1.0-windows-x64-portable.zip
+Get-FileHash -Algorithm SHA256 .\DanQing-0.2.2-windows-x64-portable.zip
 ~~~
 
 **Bundled license materials.** Every portable archive includes <code>LICENSE</code>, <code>NOTICE</code>, <code>THIRD_PARTY.md</code>, <code>REBUILD.md</code>, <code>licenses/DEPENDENCIES.txt</code>, <code>licenses/Third-party.txt</code>, <code>licenses/GPUI-Apache-2.0.txt</code>, <code>licenses/Lucide.txt</code>, <code>licenses/MPL-2.0.txt</code>, and <code>licenses/mpl-sources/</code>.
