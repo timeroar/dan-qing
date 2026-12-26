@@ -12,8 +12,12 @@ LangString Busy ${LANG_ENGLISH} "Please close DanQing manually, then retry or ca
 LangString Busy ${LANG_SIMPCHINESE} "无法确认丹青已退出。请手动关闭丹青后重试，或取消安装。"
 LangString Working ${LANG_ENGLISH} "Installing DanQing…"
 LangString Working ${LANG_SIMPCHINESE} "正在安装丹青…"
+LangString SetupStopped ${LANG_ENGLISH} "Installation stopped before completion. Close DanQing, check disk space and folder permissions, then run setup again."
+LangString SetupStopped ${LANG_SIMPCHINESE} "安装已中止，未能完成。请关闭丹青，检查磁盘空间和目录写入权限后重新安装。"
 LangString Ready ${LANG_ENGLISH} "DanQing is ready"
 LangString Ready ${LANG_SIMPCHINESE} "丹青已安装完成"
+LangString LaunchFailed ${LANG_ENGLISH} "DanQing was installed but could not start. Open it manually from $INSTDIR."
+LangString LaunchFailed ${LANG_SIMPCHINESE} "丹青已安装，但启动失败。请从安装目录手动打开：$INSTDIR"
 LangString Launch ${LANG_ENGLISH} "Launch DanQing"
 LangString Launch ${LANG_SIMPCHINESE} "运行丹青"
 
@@ -25,6 +29,7 @@ Var PathEdit
 Var Consent
 Var DesktopOption
 Var LaunchOption
+Var LaunchRequested
 Var BodyFont
 Var HeadingFont
 
@@ -33,13 +38,13 @@ Var HeadingFont
 
 Function CheckRunning
   check:
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "if (Get-Process -Name danqing -ErrorAction SilentlyContinue) { exit 10 }; exit 0"'
+  nsExec::Exec /TIMEOUT=15000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "if (Get-Process -Name danqing -ErrorAction SilentlyContinue) { exit 10 }; exit 0"'
   Pop $0
   StrCmp $0 0 done
   StrCmp $0 10 0 busy
   MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(Running)" /SD IDCANCEL IDCANCEL cancel
   ; Request normal window close. Never kill the process if saving takes longer.
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$$apps = Get-Process -Name danqing -ErrorAction SilentlyContinue; foreach ($$app in $$apps) { [void]$$app.CloseMainWindow() }; foreach ($$app in $$apps) { if (-not $$app.WaitForExit(8000)) { exit 1 } }; exit 0"'
+  nsExec::Exec /TIMEOUT=15000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$$apps = Get-Process -Name danqing -ErrorAction SilentlyContinue; foreach ($$app in $$apps) { [void]$$app.CloseMainWindow() }; foreach ($$app in $$apps) { if (-not $$app.WaitForExit(8000)) { exit 1 } }; exit 0"'
   Pop $0
   StrCmp $0 0 check
   busy:
@@ -93,6 +98,10 @@ FunctionEnd
 
 Function Advance
   Pop $0
+  Call AdvancePage
+FunctionEnd
+
+Function AdvancePage
   System::Call 'user32::PostMessageW(p $HWNDPARENT,i 0x408,p 1,p 0)'
 FunctionEnd
 
@@ -212,6 +221,16 @@ Function ProgressPage
   SendMessage $0 0x40A 1 25 ; PBM_SETMARQUEE
 FunctionEnd
 
+Function ProgressLeave
+  SendMessage $mui.InstFilesPage.ProgressBar 0x40A 0 0 ; stop marquee
+  ; The native Cancel button is hidden on this page, including after Abort.
+  IfAbort 0 done
+  MessageBox MB_OK|MB_ICONSTOP "$(SetupStopped)" /SD IDOK
+  SetErrorLevel 2
+  Quit
+  done:
+FunctionEnd
+
 Function Reveal
   Pop $0
   ExecShell open "$INSTDIR"
@@ -231,16 +250,29 @@ Function CompletePage
   !insertmacro Style $LaunchOption
   ${NSD_Check} $LaunchOption
   !insertmacro PictureButton 318 156 reveal Reveal $8 $9
-  !insertmacro PictureButton 490 150 finish Advance $Action $ActionImage
+  !insertmacro PictureButton 490 150 finish FinishSetup $Action $ActionImage
   nsDialogs::Show
   ${NSD_FreeBitmap} $9
   ${NSD_FreeBitmap} $ActionImage
   ${NSD_FreeBitmap} $Background
 FunctionEnd
 
-Function CompleteLeave
-  ${NSD_GetState} $LaunchOption $0
-  ${If} $0 == 1
+; Capture the choice while the page is alive and prevent duplicate launches.
+Function FinishSetup
+  Pop $0
+  EnableWindow $Action 0
+  ${NSD_GetState} $LaunchOption $LaunchRequested
+  HideWindow
+  Call AdvancePage
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} $LaunchRequested == ${BST_CHECKED}
+    SetOutPath "$INSTDIR"
+    ClearErrors
     Exec '"$INSTDIR\danqing.exe"'
+    IfErrors 0 done
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(LaunchFailed)" /SD IDOK
   ${EndIf}
+  done:
 FunctionEnd
