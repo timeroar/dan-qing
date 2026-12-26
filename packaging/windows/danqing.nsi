@@ -55,8 +55,9 @@ VIAddVersionKey /LANG=0 "CompanyName" "${PUBLISHER}"
 
 Page custom SetupPage SetupLeave
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ProgressPage
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE ProgressLeave
 !insertmacro MUI_PAGE_INSTFILES
-Page custom CompletePage CompleteLeave
+Page custom CompletePage
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
@@ -141,7 +142,8 @@ Section "DanQing" SecApp
   WriteRegStr HKLM "${ARP}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKLM "${ARP}" "NoModify" 1
   WriteRegDWORD HKLM "${ARP}" "NoRepair" 1
-  ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
+  ; Use the packaged size, never walk an existing installation or its junctions.
+  SectionGetSize ${SecApp} $0
   WriteRegDWORD HKLM "${ARP}" "EstimatedSize" $0
 
   ; Custom URL protocol for relay import (trdanqing://)
