@@ -12,15 +12,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/platform.svg" width="576" alt="丹青 v0.2.2 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.3"><img src="docs/readme/platform.svg" width="576" alt="丹青 v0.2.3 · Windows · macOS · Linux · Rust · GPUI Kit · Apache-2.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-win-zh.svg" height="40" alt="下载 Windows 版"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.3"><img src="docs/readme/download-win-zh.svg" height="40" alt="下载 Windows 版"></a>
   &nbsp;
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-mac-zh.svg" height="40" alt="下载 macOS 版"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.3"><img src="docs/readme/download-mac-zh.svg" height="40" alt="下载 macOS 版"></a>
   &nbsp;
-  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.2"><img src="docs/readme/download-linux-zh.svg" height="40" alt="下载 Linux 版"></a>
+  <a href="https://github.com/timeroar/dan-qing/releases/tag/v0.2.3"><img src="docs/readme/download-linux-zh.svg" height="40" alt="下载 Linux 版"></a>
 </p>
 
 <p align="center">
@@ -73,22 +73,22 @@
 
 ## 下载
 
-[v0.2.2](https://github.com/timeroar/dan-qing/releases/tag/v0.2.2) 便携包已发布在 [GitHub Releases](https://github.com/timeroar/dan-qing/releases) 页面，请按系统选择对应的包：
+[v0.2.3](https://github.com/timeroar/dan-qing/releases/tag/v0.2.3) 便携包已发布在 [GitHub Releases](https://github.com/timeroar/dan-qing/releases) 页面，请按系统选择对应的包：
 
 | 平台 | 架构 | 便携包 | 可执行文件 |
 | --- | --- | --- | --- |
-| Windows | x64 | [DanQing-0.2.2-windows-x64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-windows-x64-portable.zip) | <code>danqing.exe</code> |
-| Windows | ARM64 | [DanQing-0.2.2-windows-arm64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-windows-arm64-portable.zip) | <code>danqing.exe</code> |
-| macOS | Apple Silicon（arm64） | [DanQing-0.2.2-macos-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-macos-arm64-portable.tar.gz) | <code>danqing</code> |
-| macOS | Intel（x64） | [DanQing-0.2.2-macos-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-macos-x64-portable.tar.gz) | <code>danqing</code> |
-| Linux | x64 | [DanQing-0.2.2-linux-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-linux-x64-portable.tar.gz) | <code>danqing</code> |
-| Linux | ARM64 | [DanQing-0.2.2-linux-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/DanQing-0.2.2-linux-arm64-portable.tar.gz) | <code>danqing</code> |
+| Windows | x64 | [DanQing-0.2.3-windows-x64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-windows-x64-portable.zip) | <code>danqing.exe</code> |
+| Windows | ARM64 | [DanQing-0.2.3-windows-arm64-portable.zip](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-windows-arm64-portable.zip) | <code>danqing.exe</code> |
+| macOS | Apple Silicon（arm64） | [DanQing-0.2.3-macos-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-macos-arm64-portable.tar.gz) | <code>danqing</code> |
+| macOS | Intel（x64） | [DanQing-0.2.3-macos-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-macos-x64-portable.tar.gz) | <code>danqing</code> |
+| Linux | x64 | [DanQing-0.2.3-linux-x64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-linux-x64-portable.tar.gz) | <code>danqing</code> |
+| Linux | ARM64 | [DanQing-0.2.3-linux-arm64-portable.tar.gz](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/DanQing-0.2.3-linux-arm64-portable.tar.gz) | <code>danqing</code> |
 
 解压到任意可写目录后，直接运行 <code>danqing</code>（Windows 下为 <code>danqing.exe</code>）即可，无需安装器。
 
 **签名状态**：当前便携包**未进行代码签名或公证**。如遇 Windows SmartScreen 或 macOS Gatekeeper 提示，请先核对校验值，再决定是否放行。
 
-**校验值**：每次发布都附带 [SHA256SUMS.txt](https://github.com/timeroar/dan-qing/releases/download/v0.2.2/SHA256SUMS.txt)，请在运行前核对下载文件的 SHA-256：
+**校验值**：每次发布都附带 [SHA256SUMS.txt](https://github.com/timeroar/dan-qing/releases/download/v0.2.3/SHA256SUMS.txt)，请在运行前核对下载文件的 SHA-256：
 
 ~~~bash
 # Linux / macOS
@@ -99,7 +99,7 @@ shasum -a 256 -c SHA256SUMS.txt --ignore-missing
 
 ~~~powershell
 # Windows PowerShell
-Get-FileHash -Algorithm SHA256 .\DanQing-0.2.2-windows-x64-portable.zip
+Get-FileHash -Algorithm SHA256 .\DanQing-0.2.3-windows-x64-portable.zip
 ~~~
 
 **随包附带的许可证材料**：所有平台的便携包均附带 <code>LICENSE</code>、<code>NOTICE</code>、<code>THIRD_PARTY.md</code>、<code>REBUILD.md</code>、<code>licenses/DEPENDENCIES.txt</code>、<code>licenses/Third-party.txt</code>、<code>licenses/GPUI-Apache-2.0.txt</code>、<code>licenses/Lucide.txt</code>、<code>licenses/MPL-2.0.txt</code> 以及 <code>licenses/mpl-sources/</code>（含未修改的 MPL-2.0 对应源码包和校验值）。
