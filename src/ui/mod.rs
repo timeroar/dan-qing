@@ -616,6 +616,16 @@ impl Studio {
                 cx,
                 |s, w, cx| s.show_settings(w, cx),
             ))
+            .child(icon_button(
+                "github",
+                I::Github,
+                ui.github,
+                cx,
+                |_, _, cx| {
+                    let _ = shadewisp::update::open_repository();
+                    cx.notify();
+                },
+            ))
             .child(separator())
             .child(
                 Button::new("export")

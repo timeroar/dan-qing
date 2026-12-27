@@ -602,6 +602,20 @@ pub fn reveal(path: &Path) -> Result<()> {
     }
 }
 
+pub const REPOSITORY_PAGE: &str = "https://github.com/timeroar/dan-qing";
+
+/// Open the public source repository in the system browser.
+pub fn open_repository() -> Result<()> {
+    let page = std::ffi::OsStr::new(REPOSITORY_PAGE);
+    if cfg!(windows) {
+        spawn_detached("explorer", &[page])
+    } else if cfg!(target_os = "macos") {
+        spawn_detached("open", &[page])
+    } else {
+        spawn_detached("xdg-open", &[page])
+    }
+}
+
 pub fn open_release_page(page: &str) -> Result<()> {
     let page = if page.starts_with(RELEASES_PAGE) {
         page

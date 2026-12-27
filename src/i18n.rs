@@ -98,6 +98,7 @@ strings! {
     no_provider: "未配置供应商", "No provider";
     language_label: "语言", "Language";
     settings: "供应商设置", "Provider settings";
+    github: "在 GitHub 打开源码", "Open the source on GitHub";
     workspace: "返回工作区", "Back to workspace";
     switch_model: "切换模型", "Switch model";
     switch_default: "切换供应商会同步更新默认供应商", "Switching providers also changes the default.";
